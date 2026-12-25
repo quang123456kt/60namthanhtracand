@@ -1,4 +1,4 @@
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { get, put, head, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
@@ -6,7 +6,7 @@ import { encryptBufferForVault, decryptBufferFromVault } from './security.ts';
 
 // This is a bounded, single-store demonstration. Keep the DB and its small
 // sample attachments together so an interrupted update cannot split them.
-const pathname = 'thanhtra-preview/v1/contest.enc';
+const archivePath = 'thanhtra-preview/v1/contest.enc';
 const maxArchive = 12 * 1024 * 1024;
 const db = 'contest.db';
 const allowedFile = /^(?:contest\.db|media\/[a-zA-Z0-9_.-]+|vault\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.enc)$/;
@@ -18,31 +18,47 @@ export interface PreviewStorage {
   save(bytes: Buffer, previous?: string): Promise<void>;
 }
 
-export const blobStorage: PreviewStorage = {
-  async load() {
-    const result = await get(pathname, { access: 'private', useCache: false });
-    if (result === null) return null;
-    if (result.statusCode !== 200 || !result.blob.etag || result.blob.size > maxArchive + 4096) {
-      throw new Error('Invalid preview archive');
-    }
-    const bytes = Buffer.from(await new Response(result.stream).arrayBuffer());
-    return { bytes, etag: result.blob.etag };
-  },
-  async save(bytes, previous) {
-    try {
-      await put(pathname, bytes, {
-        access: 'private', addRandomSuffix: false, contentType: 'application/octet-stream',
-        ...(previous ? { allowOverwrite: true, ifMatch: previous } : { allowOverwrite: false })
-      });
-    } catch (error) {
-      if (error instanceof BlobPreconditionFailedError ||
-          (!previous && error instanceof Error && /already exists/i.test(error.message))) {
-        throw new ConcurrentEdit();
+export function createBlobStorage(pathname: string): PreviewStorage {
+  return {
+    async load() {
+      // Take the version from the Blob API *before* reading the uncached bytes.
+      // Response headers on a download can represent a different HTTP entity.
+      // A writer racing either operation invalidates our original ifMatch.
+      let meta;
+      try {
+        meta = await head(pathname);
+      } catch (error) {
+        if (error instanceof BlobNotFoundError) return null;
+        throw error;
       }
-      throw error;
+      if (!meta.etag || meta.size > maxArchive + 4096) throw new Error('Invalid preview metadata');
+      const result = await get(pathname, { access: 'private', useCache: false });
+      if (!result) throw new ConcurrentEdit();
+      if (result.statusCode !== 200 || result.blob.size > maxArchive + 4096) {
+        throw new Error('Invalid preview archive');
+      }
+      const bytes = Buffer.from(await new Response(result.stream).arrayBuffer());
+      if (bytes.length !== meta.size) throw new ConcurrentEdit();
+      return { bytes, etag: meta.etag };
+    },
+    async save(bytes, previous) {
+      try {
+        await put(pathname, bytes, {
+          access: 'private', addRandomSuffix: false, contentType: 'application/octet-stream',
+          ...(previous ? { allowOverwrite: true, ifMatch: previous } : { allowOverwrite: false })
+        });
+      } catch (error) {
+        if (error instanceof BlobPreconditionFailedError ||
+            (!previous && error instanceof Error && /already exists/i.test(error.message))) {
+          throw new ConcurrentEdit();
+        }
+        throw error;
+      }
     }
-  }
-};
+  };
+}
+
+export const blobStorage = createBlobStorage(archivePath);
 
 export function restorePreview(dir: string, bytes: Buffer, key: Buffer) {
   const packed = decryptBufferFromVault(bytes.subarray(28), bytes.subarray(0,12).toString('hex'),

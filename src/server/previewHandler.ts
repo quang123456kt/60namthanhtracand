@@ -7,7 +7,7 @@ import {
   ConcurrentEdit, PreviewFull, packPreview, restorePreview, type PreviewStorage
 } from './previewStorage.ts';
 
-export { blobStorage } from './previewStorage.ts';
+export { blobStorage, createBlobStorage, ConcurrentEdit } from './previewStorage.ts';
 
 const supportedMethods = ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'];
 const headers = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' };
@@ -91,7 +91,10 @@ export async function runPreview(request: Request, storage: PreviewStorage) {
       const empty = request.method === 'HEAD' || [204,205,304].includes(result.statusCode);
       return new Response(empty ? null : new Uint8Array(result.rawPayload), {headers:reply,status:result.statusCode});
     } catch (error) {
-      if (error instanceof ConcurrentEdit) continue;
+      if (error instanceof ConcurrentEdit) {
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, (attempt+1)*60 + Math.random()*60));
+        continue;
+      }
       if (error instanceof PreviewFull) return failure(413,'Bản thử đã đầy. Thay đổi chưa được lưu.');
       console.error('[ThanhTraSo] preview', error instanceof Error ? error.name : 'UnknownError');
       return failure(503,'Chưa thể đọc hoặc lưu bản thử. Vui lòng kiểm tra lại trước khi gửi tiếp.');
