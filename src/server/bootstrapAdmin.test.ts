@@ -129,9 +129,9 @@ test('CLI bootstrap-admin creates doquang securely, hides password, locks on rep
       })
     );
 
-    // Succeed once with INIT_ADMIN_PASSWORD and never echo the password
+    // Succeed once with INITIAL_ADMIN_PASSWORD and never echo the password
     const run1 = await execFileAsync(tsxBin, [scriptPath], {
-      env: { ...process.env, SQLITE_DB_PATH: dbPath, INIT_ADMIN_PASSWORD: secretPw },
+      env: { ...process.env, SQLITE_DB_PATH: dbPath, INITIAL_ADMIN_PASSWORD: secretPw },
     });
     assert.match(run1.stdout, /doquang/);
     assert.match(run1.stdout, /QUAN_TRI_VIEN/);
@@ -142,7 +142,7 @@ test('CLI bootstrap-admin creates doquang securely, hides password, locks on rep
     // Refuse second run without overwriting
     await assert.rejects(
       execFileAsync(tsxBin, [scriptPath], {
-        env: { ...process.env, SQLITE_DB_PATH: dbPath, INIT_ADMIN_PASSWORD: 'AnotherPassword-99!' },
+        env: { ...process.env, SQLITE_DB_PATH: dbPath, INITIAL_ADMIN_PASSWORD: 'AnotherPassword-99!' },
       })
     );
 

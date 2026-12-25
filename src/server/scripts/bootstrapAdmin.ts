@@ -53,14 +53,14 @@ function promptHidden(question: string): Promise<string> {
 }
 
 async function resolveOwnerPassword(): Promise<string> {
-  const envPassword = process.env.INIT_ADMIN_PASSWORD;
+  const envPassword = process.env.INITIAL_ADMIN_PASSWORD || process.env.INIT_ADMIN_PASSWORD;
   if (envPassword !== undefined && envPassword !== '') {
     return envPassword;
   }
 
   if (!process.stdin.isTTY) {
     throw new Error(
-      'Không thể mở dấu nhắc ẩn mật khẩu ở chế độ không tương tác. Vui lòng chạy trong terminal tương tác hoặc truyền mật khẩu qua biến môi trường INIT_ADMIN_PASSWORD (không truyền mật khẩu qua tham số dòng lệnh).'
+      'Không thể mở dấu nhắc ẩn mật khẩu ở chế độ không tương tác. Vui lòng chạy trong terminal tương tác hoặc cấu hình biến môi trường INITIAL_ADMIN_PASSWORD trên máy chủ (không truyền mật khẩu qua tham số dòng lệnh).'
     );
   }
 
@@ -78,7 +78,7 @@ async function main() {
   // Refuse passing plaintext password via CLI arguments to avoid shell history / ps leakage
   if (args.some((a) => a === '--password' || a === '-p' || a.startsWith('--password='))) {
     console.error(
-      'Từ chối tham số --password để tránh lộ mật khẩu trong lịch sử dòng lệnh. Hãy để chương trình hỏi ẩn mật khẩu hoặc dùng biến môi trường INIT_ADMIN_PASSWORD.'
+      'Từ chối tham số --password để tránh lộ mật khẩu trong lịch sử dòng lệnh. Hãy cấu hình biến môi trường INITIAL_ADMIN_PASSWORD trên máy chủ hoặc để chương trình hỏi ẩn mật khẩu.'
     );
     process.exit(1);
   }
