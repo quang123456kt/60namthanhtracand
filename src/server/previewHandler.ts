@@ -7,6 +7,8 @@ import {
   ConcurrentEdit, PreviewFull, packPreview, restorePreview, type PreviewStorage
 } from './previewStorage.ts';
 
+export { blobStorage } from './previewStorage.ts';
+
 const supportedMethods = ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'];
 const headers = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' };
 const failure = (status: number, error: string) => Response.json({ error }, {status, headers});
@@ -63,6 +65,13 @@ export async function runPreview(request: Request, storage: PreviewStorage) {
       try {
         if (!server.repo.hasAnyAdmin()) return failure(503, 'Chưa có quản trị viên.');
         const baseline = server.repo.changeCount();
+        // light-my-request adjusts the parent prototypes of each Express app.
+        // Isolate them so other requests or apps in a warm worker are unaffected.
+        for (const api of [server.app.request,server.app.response]) {
+          const shared = Object.getPrototypeOf(api);
+          const local = Object.create(Object.getPrototypeOf(shared),Object.getOwnPropertyDescriptors(shared));
+          Object.setPrototypeOf(api,local);
+        }
         result = await inject(server.app, {
           url:target, method:request.method as "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE", payload:body, headers:forwarded
         });

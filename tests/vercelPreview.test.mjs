@@ -1,4 +1,5 @@
 import test from 'node:test';
+import express from 'express';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { runPreview } from '../src/server/previewHandler.ts';
@@ -36,7 +37,12 @@ function makeFixture() {
 
 test('Empty concurrent starts, durable auth and user control of the first password',async()=>{
   const {storage,call}=makeFixture();
+  const other = express();
+  const reqProto = Object.getPrototypeOf(express.request);
+  const resProto = Object.getPrototypeOf(express.response);
   await Promise.all(['auth/bootstrap-status','system/status','media/overrides','auth/me'].map(p=>call(p)));
+  assert.equal(Object.getPrototypeOf(Object.getPrototypeOf(other.request)),reqProto);
+  assert.equal(Object.getPrototypeOf(Object.getPrototypeOf(other.response)),resProto);
   assert.ok((await (await call('gateway?__tts_path=auth%2Fbootstrap-status')).json()).initialized);
   assert.equal((await storage.load()).bytes.includes(Buffer.from(password)),false);
   const login=await call('auth/staff-login',owner);
