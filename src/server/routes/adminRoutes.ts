@@ -555,6 +555,100 @@ export function createAdminRouter(repo: SqliteRepository, _vaultKey: Buffer): Ro
     }
   );
 
+  router.get('/admin/departments', requireAuth(repo), requireRole(['QUAN_TRI_VIEN', 'LANH_DAO']), (_req, res) => {
+    res.json({ departments: repo.listDepartments() });
+  });
+
+  router.post(
+    '/admin/departments',
+    requireAuth(repo),
+    requireRole(['QUAN_TRI_VIEN']),
+    (req: AuthenticatedRequest, res) => {
+      const code = String(req.body?.code || '').trim().toUpperCase();
+      const name = String(req.body?.name || '').trim();
+      const level = String(req.body?.level || 'Đơn vị trực thuộc').trim();
+      const parentId = req.body?.parentId ? String(req.body.parentId).trim() : null;
+
+      if (!code || !/^[A-Z0-9_-]{2,20}$/.test(code)) {
+        res.status(400).json({ error: 'Mã đơn vị từ 2–20 ký tự (chữ in hoa, số, -, _).' });
+        return;
+      }
+      if (name.length < 3) {
+        res.status(400).json({ error: 'Vui lòng nhập đầy đủ tên đơn vị (>= 3 ký tự).' });
+        return;
+      }
+      if (repo.getDepartmentByCode(code)) {
+        res.status(409).json({ error: `Mã đơn vị "${code}" đã tồn tại.` });
+        return;
+      }
+      if (parentId && !repo.getDepartmentById(parentId)) {
+        res.status(400).json({ error: 'Đơn vị cấp trên không tồn tại.' });
+        return;
+      }
+
+      const department = repo.createDepartment({
+        code,
+        name,
+        level,
+        parentId,
+        isActive: true,
+      });
+
+      repo.addAuditLog({
+        actorUserId: req.currentUser!.id,
+        actorRole: req.currentUser!.roleCode,
+        action: 'ADMIN_CREATE_DEPARTMENT',
+        targetType: 'departments',
+        targetId: department.id,
+        ipAddress: getClientIp(req),
+        metadata: { code: department.code, name: department.name, level: department.level },
+      });
+
+      res.status(201).json({ department });
+    }
+  );
+
+  router.patch(
+    '/admin/departments/:id',
+    requireAuth(repo),
+    requireRole(['QUAN_TRI_VIEN']),
+    (req: AuthenticatedRequest, res) => {
+      const existing = repo.getDepartmentById(req.params.id);
+      if (!existing) {
+        res.status(404).json({ error: 'Không tìm thấy đơn vị.' });
+        return;
+      }
+      if (req.body?.name !== undefined && String(req.body.name).trim().length < 3) {
+        res.status(400).json({ error: 'Tên đơn vị tối thiểu 3 ký tự.' });
+        return;
+      }
+      if (req.body?.parentId && !repo.getDepartmentById(String(req.body.parentId))) {
+        res.status(400).json({ error: 'Đơn vị cấp trên không tồn tại.' });
+        return;
+      }
+      const updated = repo.updateDepartment(req.params.id, {
+        name: req.body?.name !== undefined ? String(req.body.name) : undefined,
+        level: req.body?.level !== undefined ? String(req.body.level) : undefined,
+        isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : undefined,
+        parentId: req.body?.parentId !== undefined ? (req.body.parentId ? String(req.body.parentId) : null) : undefined,
+      });
+      if (!updated) {
+        res.status(404).json({ error: 'Không thể cập nhật đơn vị.' });
+        return;
+      }
+      repo.addAuditLog({
+        actorUserId: req.currentUser!.id,
+        actorRole: req.currentUser!.roleCode,
+        action: 'ADMIN_UPDATE_DEPARTMENT',
+        targetType: 'departments',
+        targetId: updated.id,
+        ipAddress: getClientIp(req),
+        metadata: { code: updated.code, name: updated.name, isActive: updated.isActive },
+      });
+      res.json({ department: updated });
+    }
+  );
+
   router.get('/admin/categories', requireAuth(repo), requireRole(['QUAN_TRI_VIEN', 'LANH_DAO']), (_req, res) => {
     res.json({ categories: repo.listCategories(true) });
   });

@@ -88,22 +88,33 @@ export function createAuthRouter(
       return;
     }
 
-    const user = repo.createUser({
+    const requestedDeptId = req.body?.departmentId ? String(req.body.departmentId).trim() : 'dept-tt-bca';
+    const department = repo.getDepartmentById(requestedDeptId);
+    const effectiveDeptId = department ? department.id : 'dept-tt-bca';
+
+    const bootResult = repo.bootstrapInitialAdminOnce({
       username,
       email,
       fullName,
       passwordHash: hashPassword(password),
-      roleCode: 'QUAN_TRI_VIEN',
-      departmentId: 'dept-tt-bca',
-      mfaEnabled: false,
-      mfaSecretEnc: null,
-      staffProfile: {
-        badgeNumber: 'QTV-0001',
-        rankTitle: 'Quản trị hệ thống',
-        positionTitle: 'Quản trị viên hệ thống Thanh tra số',
-        departmentId: 'dept-tt-bca',
-      },
+      departmentId: effectiveDeptId,
+      badgeNumber: username.toLowerCase() === 'doquang' ? 'QTV-HVCSND-0001' : 'QTV-0001',
+      rankTitle: 'Quản trị hệ thống',
+      positionTitle: 'Quản trị viên hệ thống Thanh tra số',
     });
+
+    if (!bootResult.created) {
+      const msg =
+        bootResult.reason === 'ADMIN_ALREADY_EXISTS'
+          ? 'Hệ thống đã có tài khoản Quản trị viên khởi tạo. Tính năng thiết lập ban đầu đã tự động khóa.'
+          : bootResult.reason === 'USERNAME_ALREADY_EXISTS'
+          ? 'Tên đăng nhập này đã tồn tại trên hệ thống. Không tự động ghi đè hoặc nâng quyền.'
+          : 'Email này đã tồn tại trên hệ thống.';
+      res.status(409).json({ error: msg });
+      return;
+    }
+
+    const user = bootResult.user;
 
     const rawToken = generateSessionToken();
     repo.createSession(user.id, rawToken);

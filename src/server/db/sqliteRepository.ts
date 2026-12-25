@@ -540,6 +540,21 @@ export class SqliteRepository {
         ts
       );
 
+    // Ensure Học viện Cảnh sát nhân dân exists idempotently (no overwrite on existing DBs)
+    this.db
+      .prepare(
+        'INSERT OR IGNORE INTO departments (id, code, name, level, parent_id, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      )
+      .run(
+        'dept-hv-csnd',
+        'HV-CSND',
+        'Học viện Cảnh sát nhân dân',
+        'Học viện / Đơn vị đào tạo',
+        'dept-tt-bca',
+        1,
+        ts
+      );
+
     const catCount = (this.db.prepare('SELECT COUNT(*) AS cnt FROM case_categories').get() as { cnt: number }).cnt;
     if (catCount === 0) {
       const insertCat = this.db.prepare(`
@@ -735,6 +750,78 @@ export class SqliteRepository {
     }));
   }
 
+  public getDepartmentById(id: string): DepartmentRecord | null {
+    const r = this.db.prepare('SELECT * FROM departments WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+    if (!r) return null;
+    return {
+      id: String(r.id),
+      code: String(r.code),
+      name: String(r.name),
+      level: String(r.level),
+      parentId: r.parent_id ? String(r.parent_id) : null,
+      isActive: Number(r.is_active) === 1,
+      createdAt: String(r.created_at),
+    };
+  }
+
+  public getDepartmentByCode(code: string): DepartmentRecord | null {
+    const r = this.db
+      .prepare('SELECT * FROM departments WHERE LOWER(code) = LOWER(?)')
+      .get(code.trim()) as Record<string, unknown> | undefined;
+    if (!r) return null;
+    return {
+      id: String(r.id),
+      code: String(r.code),
+      name: String(r.name),
+      level: String(r.level),
+      parentId: r.parent_id ? String(r.parent_id) : null,
+      isActive: Number(r.is_active) === 1,
+      createdAt: String(r.created_at),
+    };
+  }
+
+  public createDepartment(input: {
+    id?: string;
+    code: string;
+    name: string;
+    level: string;
+    parentId?: string | null;
+    isActive?: boolean;
+  }): DepartmentRecord {
+    const id = input.id?.trim() || `dept-${crypto.randomUUID().slice(0, 8)}`;
+    const ts = nowIso();
+    this.db
+      .prepare(
+        'INSERT INTO departments (id, code, name, level, parent_id, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      )
+      .run(
+        id,
+        input.code.trim().toUpperCase(),
+        input.name.trim(),
+        input.level.trim(),
+        input.parentId?.trim() || null,
+        input.isActive === false ? 0 : 1,
+        ts
+      );
+    return this.getDepartmentById(id)!;
+  }
+
+  public updateDepartment(
+    id: string,
+    patch: { name?: string; level?: string; isActive?: boolean; parentId?: string | null }
+  ): DepartmentRecord | null {
+    const existing = this.getDepartmentById(id);
+    if (!existing) return null;
+    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
+    const nextLevel = patch.level !== undefined ? patch.level.trim() : existing.level;
+    const nextActive = patch.isActive !== undefined ? (patch.isActive ? 1 : 0) : existing.isActive ? 1 : 0;
+    const nextParent = patch.parentId !== undefined ? (patch.parentId?.trim() || null) : existing.parentId;
+    this.db
+      .prepare('UPDATE departments SET name = ?, level = ?, is_active = ?, parent_id = ? WHERE id = ?')
+      .run(nextName, nextLevel, nextActive, nextParent, id);
+    return this.getDepartmentById(id);
+  }
+
   public listCategories(includeDisabled = true): CaseCategoryRecord[] {
     const sql = includeDisabled
       ? 'SELECT * FROM case_categories ORDER BY petition_type, code'
@@ -792,6 +879,98 @@ export class SqliteRepository {
   public hasAnyAdmin(): boolean {
     const row = this.db.prepare("SELECT COUNT(*) AS cnt FROM users WHERE role_code = 'QUAN_TRI_VIEN'").get() as { cnt: number };
     return row.cnt > 0;
+  }
+
+  /**
+   * Atomically initializes the very first QUAN_TRI_VIEN account inside BEGIN IMMEDIATE.
+   * Refuses without overwriting or escalating if:
+   *  - Any QUAN_TRI_VIEN account already exists, OR
+   *  - The target username already exists (case-insensitive), OR
+   *  - The target email already exists (case-insensitive).
+   */
+  public bootstrapInitialAdminOnce(input: {
+    username: string;
+    fullName: string;
+    email?: string | null;
+    passwordHash: string;
+    departmentId: string;
+    badgeNumber?: string;
+    rankTitle?: string;
+    positionTitle?: string;
+  }):
+    | { created: true; user: UserPublicRecord }
+    | { created: false; reason: 'ADMIN_ALREADY_EXISTS' | 'USERNAME_ALREADY_EXISTS' | 'EMAIL_ALREADY_EXISTS' } {
+    const normalizedUsername = input.username.trim().toLowerCase();
+    const normalizedEmail = input.email ? input.email.trim().toLowerCase() : null;
+    const id = newId();
+    const ts = nowIso();
+
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      const adminRow = this.db
+        .prepare("SELECT COUNT(*) AS cnt FROM users WHERE role_code = 'QUAN_TRI_VIEN'")
+        .get() as { cnt: number };
+      if (adminRow.cnt > 0) {
+        this.db.exec('ROLLBACK;');
+        return { created: false, reason: 'ADMIN_ALREADY_EXISTS' };
+      }
+
+      const usernameRow = this.db
+        .prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1')
+        .get(normalizedUsername) as { id: string } | undefined;
+      if (usernameRow) {
+        this.db.exec('ROLLBACK;');
+        return { created: false, reason: 'USERNAME_ALREADY_EXISTS' };
+      }
+
+      if (normalizedEmail) {
+        const emailRow = this.db
+          .prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1')
+          .get(normalizedEmail) as { id: string } | undefined;
+        if (emailRow) {
+          this.db.exec('ROLLBACK;');
+          return { created: false, reason: 'EMAIL_ALREADY_EXISTS' };
+        }
+      }
+
+      const dept = this.getDepartmentById(input.departmentId);
+      const effectiveDeptId = dept ? dept.id : 'dept-tt-bca';
+
+      this.db
+        .prepare(`
+          INSERT INTO users (
+            id, username, email, phone, full_name, password_hash, role_code, department_id,
+            status, mfa_enabled, mfa_secret_enc, failed_login_attempts, locked_until,
+            must_change_password, last_login_at, created_at, updated_at
+          ) VALUES (?, ?, ?, NULL, ?, ?, 'QUAN_TRI_VIEN', ?, 'ACTIVE', 0, NULL, 0, NULL, 0, NULL, ?, ?)
+        `)
+        .run(id, normalizedUsername, normalizedEmail, input.fullName.trim(), input.passwordHash, effectiveDeptId, ts, ts);
+
+      this.db
+        .prepare(`
+          INSERT INTO staff_profiles (
+            user_id, badge_number, rank_title, position_title, department_id,
+            province_name, commune_unit_name, work_team_code, work_team_name, work_phone, work_email,
+            can_sign_digital, updated_at
+          ) VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, ?, 0, ?)
+        `)
+        .run(
+          id,
+          (input.badgeNumber || 'QTV-0001').trim(),
+          (input.rankTitle || 'Quản trị hệ thống').trim(),
+          (input.positionTitle || 'Quản trị viên hệ thống Thanh tra số').trim(),
+          effectiveDeptId,
+          normalizedEmail,
+          ts
+        );
+
+      this.db.exec('COMMIT;');
+      const created = this.findUserById(id);
+      return { created: true, user: this.toPublicUser(created!) };
+    } catch (err) {
+      this.db.exec('ROLLBACK;');
+      throw err;
+    }
   }
 
   private mapUserRow(r: Record<string, unknown>): UserAuthRecord {

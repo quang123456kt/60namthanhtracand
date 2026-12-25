@@ -152,6 +152,37 @@ function defaultMessageForStatus(status: number): string {
   }
 }
 
+const RAW_API_BASE_URL =
+  typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL
+    ? String(import.meta.env.VITE_API_BASE_URL).trim().replace(/\/+$/, '')
+    : '';
+
+export function getApiBaseUrl(): string {
+  return RAW_API_BASE_URL;
+}
+
+export function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return RAW_API_BASE_URL ? `${RAW_API_BASE_URL}${normalized}` : normalized;
+}
+
+export function resolveWebSocketUrl(token: string | null): string | null {
+  if (typeof window === 'undefined') return null;
+  const query = token ? `?token=${encodeURIComponent(token)}` : '';
+  if (RAW_API_BASE_URL) {
+    try {
+      const parsed = new URL(RAW_API_BASE_URL);
+      const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${wsProto}//${parsed.host}/ws${query}`;
+    } catch {
+      return null;
+    }
+  }
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}/ws${query}`;
+}
+
 const SESSION_TOKEN_STORAGE_KEY = 'tts_client_session_token_v1';
 let inMemorySessionToken: string | null = null;
 const unauthorizedListeners = new Set<() => void>();
@@ -225,8 +256,9 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
   }
 
   let res: Response;
+  const resolvedUrl = resolveApiUrl(url);
   try {
-    res = await fetch(url, {
+    res = await fetch(resolvedUrl, {
       ...options,
       credentials: 'include',
       headers,
@@ -237,9 +269,11 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
 
   const text = await res.text();
   let json: Record<string, unknown> = {};
+  let parsedAsJson = false;
   if (text) {
     try {
       json = JSON.parse(text) as Record<string, unknown>;
+      parsedAsJson = true;
     } catch {
       json = res.status >= 500 ? {} : { error: text };
     }
@@ -249,7 +283,15 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
     if (res.status === 401 && !isLoginOrPublicAuthEndpoint(url)) {
       notifyUnauthorized();
     }
-    const serverMessage = typeof json.error === 'string' && json.error.trim() ? json.error : defaultMessageForStatus(res.status);
+    const isMissingApiDeployment =
+      res.status === 404 &&
+      (!parsedAsJson || /NOT_FOUND/i.test(String(json.error || ''))) &&
+      url.startsWith('/api/');
+    const serverMessage = isMissingApiDeployment
+      ? 'Không tìm thấy máy chủ API (/api/* — lỗi 404 NOT_FOUND). Nếu website triển khai trên Vercel, vui lòng cấu hình biến môi trường VITE_API_BASE_URL trỏ tới máy chủ backend đang chạy (có cơ sở dữ liệu lưu trữ bền vững).'
+      : typeof json.error === 'string' && json.error.trim()
+      ? json.error
+      : defaultMessageForStatus(res.status);
     throw new ApiError(res.status, serverMessage, json, classifyStatusToErrorKind(res.status));
   }
   return json as T;
@@ -266,6 +308,7 @@ export const apiClient = {
     fullName: string;
     email?: string;
     password: string;
+    departmentId?: string;
     bootstrapPasscode?: string;
   }) => {
     const res = await apiRequest<{
@@ -670,6 +713,29 @@ export const apiClient = {
       body: JSON.stringify(body),
     }),
 
+  adminListDepartments: () =>
+    apiRequest<{ departments: DepartmentRecord[] }>('/api/admin/departments'),
+
+  adminCreateDepartment: (body: {
+    code: string;
+    name: string;
+    level: string;
+    parentId?: string | null;
+  }) =>
+    apiRequest<{ department: DepartmentRecord }>('/api/admin/departments', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  adminUpdateDepartment: (
+    id: string,
+    patch: { name?: string; level?: string; isActive?: boolean; parentId?: string | null }
+  ) =>
+    apiRequest<{ department: DepartmentRecord }>(`/api/admin/departments/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+
   adminUpdateCategory: (
     id: string,
     patch: { defaultSlaDays?: number; onlineEnabled?: boolean; legalBasis?: string }
@@ -697,7 +763,7 @@ export const apiClient = {
     const token = getClientSessionToken();
     let res: Response;
     try {
-      res = await fetch('/api/admin/backup', {
+      res = await fetch(resolveApiUrl('/api/admin/backup'), {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -724,7 +790,7 @@ export const apiClient = {
     const token = getClientSessionToken();
     let res: Response;
     try {
-      res = await fetch(url, {
+      res = await fetch(resolveApiUrl(url), {
         method: 'GET',
         credentials: 'include',
         headers: {

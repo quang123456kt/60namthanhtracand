@@ -196,6 +196,10 @@ export const OfficerDashboardPage: React.FC = () => {
   const [adminCategories, setAdminCategories] = useState<CaseCategoryRecord[]>([]);
   const [adminSettings, setAdminSettings] = useState<SystemSettingRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [newDeptCode, setNewDeptCode] = useState('');
+  const [newDeptName, setNewDeptName] = useState('');
+  const [newDeptLevel, setNewDeptLevel] = useState('Đơn vị trực thuộc');
+  const [creatingDept, setCreatingDept] = useState(false);
   const [backupChecksum, setBackupChecksum] = useState('');
   const [restoreResult, setRestoreResult] = useState('');
 
@@ -2019,44 +2023,153 @@ export const OfficerDashboardPage: React.FC = () => {
             </div>
           )}
 
-          {/* VIEW 13: CATEGORIES & SLA */}
+          {/* VIEW 13: CATEGORIES, DEPARTMENTS & SLA */}
           {activeView === 'categories_admin' && user.roleCode === 'QUAN_TRI_VIEN' && (
-            <div className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5 space-y-4">
-              <h1 className="font-editorial text-xl font-bold">
-                Quản lý danh mục thủ tục &amp; Thời hạn giải quyết (SLA theo căn cứ pháp lý)
-              </h1>
-              <div className="space-y-3">
-                {adminCategories.map((cat) => (
-                  <div
-                    key={cat.id}
-                    className="rounded-xl border border-stone-200 dark:border-stone-800 p-4 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm"
-                  >
-                    <div className="max-w-2xl space-y-1">
-                      <p className="font-bold">
-                        [{cat.code}] {cat.petitionType} – {cat.name}
-                      </p>
-                      <p className="text-xs text-stone-500">{cat.legalBasis}</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-xs">SLA: {cat.defaultSlaDays} ngày</span>
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5 space-y-4">
+                <h1 className="font-editorial text-xl font-bold">
+                  Quản lý danh mục đơn vị
+                </h1>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setErrorMsg('');
+                    setFeedback('');
+                    setCreatingDept(true);
+                    try {
+                      await apiClient.adminCreateDepartment({
+                        code: newDeptCode,
+                        name: newDeptName,
+                        level: newDeptLevel,
+                        parentId: 'dept-tt-bca',
+                      });
+                      setNewDeptCode('');
+                      setNewDeptName('');
+                      setFeedback('Đã thêm đơn vị mới vào danh mục.');
+                      const refreshed = await apiClient.adminListDepartments();
+                      setDepartments(refreshed.departments);
+                      await refreshSystemStatus();
+                    } catch (err) {
+                      setErrorMsg(err instanceof ApiError ? err.message : 'Không thể thêm đơn vị.');
+                    } finally {
+                      setCreatingDept(false);
+                    }
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs sm:text-sm"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={newDeptCode}
+                    onChange={(e) => setNewDeptCode(e.target.value)}
+                    placeholder="Mã đơn vị (VD: KHOA-TT)"
+                    aria-label="Mã đơn vị"
+                    className="rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-2"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={newDeptName}
+                    onChange={(e) => setNewDeptName(e.target.value)}
+                    placeholder="Tên đơn vị"
+                    aria-label="Tên đơn vị"
+                    className="sm:col-span-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-2"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={newDeptLevel}
+                      onChange={(e) => setNewDeptLevel(e.target.value)}
+                      placeholder="Cấp đơn vị"
+                      aria-label="Cấp đơn vị"
+                      className="min-w-0 flex-1 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-2"
+                    />
+                    <button
+                      type="submit"
+                      disabled={creatingDept}
+                      className="shrink-0 rounded-xl bg-[#124734] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0d3527] disabled:opacity-50"
+                    >
+                      {creatingDept ? '...' : 'Thêm'}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="space-y-2">
+                  {departments.map((dept) => (
+                    <div
+                      key={dept.id}
+                      className="rounded-xl border border-stone-200 dark:border-stone-800 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm"
+                    >
+                      <div>
+                        <p className="font-bold">
+                          [{dept.code}] {dept.name}
+                        </p>
+                        <p className="text-xs text-stone-500">{dept.level}</p>
+                      </div>
                       <button
                         type="button"
-                        onClick={() =>
-                          void apiClient
-                            .adminUpdateCategory(cat.id, { onlineEnabled: !cat.onlineEnabled })
-                            .then(() => refreshSystemStatus())
-                        }
+                        onClick={async () => {
+                          setErrorMsg('');
+                          try {
+                            await apiClient.adminUpdateDepartment(dept.id, { isActive: !dept.isActive });
+                            const refreshed = await apiClient.adminListDepartments();
+                            setDepartments(refreshed.departments);
+                            await refreshSystemStatus();
+                          } catch (err) {
+                            setErrorMsg(err instanceof ApiError ? err.message : 'Không thể cập nhật trạng thái đơn vị.');
+                          }
+                        }}
                         className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                          cat.onlineEnabled
+                          dept.isActive
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-stone-200 text-stone-700'
                         }`}
                       >
-                        {cat.onlineEnabled ? 'Đang mở nộp trực tuyến' : 'Đang khóa (Chỉ hướng dẫn)'}
+                        {dept.isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
                       </button>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5 space-y-4">
+                <h2 className="font-editorial text-xl font-bold">
+                  Quản lý danh mục thủ tục &amp; Thời hạn giải quyết (SLA theo căn cứ pháp lý)
+                </h2>
+                <div className="space-y-3">
+                  {adminCategories.map((cat) => (
+                    <div
+                      key={cat.id}
+                      className="rounded-xl border border-stone-200 dark:border-stone-800 p-4 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm"
+                    >
+                      <div className="max-w-2xl space-y-1">
+                        <p className="font-bold">
+                          [{cat.code}] {cat.petitionType} – {cat.name}
+                        </p>
+                        <p className="text-xs text-stone-500">{cat.legalBasis}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-xs">SLA: {cat.defaultSlaDays} ngày</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void apiClient
+                              .adminUpdateCategory(cat.id, { onlineEnabled: !cat.onlineEnabled })
+                              .then(() => refreshSystemStatus())
+                          }
+                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                            cat.onlineEnabled
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-stone-200 text-stone-700'
+                          }`}
+                        >
+                          {cat.onlineEnabled ? 'Đang mở nộp trực tuyến' : 'Đang khóa (Chỉ hướng dẫn)'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}

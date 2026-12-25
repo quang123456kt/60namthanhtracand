@@ -50,6 +50,32 @@ export async function createOperationalServer(options: AppServerOptions = {}) {
   });
 
   app.use(express.json({ limit: '2mb' }));
+
+  // Allowlist-only CORS for separated frontend deployments (e.g. Vercel -> Node backend)
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  app.use('/api', (req, res, next) => {
+    const origin = String(req.headers.origin || '').trim().replace(/\/+$/, '');
+    if (origin && allowedOrigins.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization, X-Requested-With, Idempotency-Key'
+      );
+      res.setHeader('Access-Control-Expose-Headers', 'X-Backup-Sha256, Content-Disposition');
+      if (req.method.toUpperCase() === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
+    next();
+  });
+
   app.use('/api', csrfProtectionMiddleware);
 
   const httpServer = http.createServer(app);

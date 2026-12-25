@@ -10,12 +10,14 @@ export const StaffLoginPage: React.FC = () => {
 
   const [initialized, setInitialized] = useState<boolean | null>(null);
   const [requiresPasscode, setRequiresPasscode] = useState(false);
+  const [apiStatusError, setApiStatusError] = useState('');
 
   // First-run admin bootstrap state
   const [adminUsername, setAdminUsername] = useState('');
   const [adminFullName, setAdminFullName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
+  const [adminDepartmentId, setAdminDepartmentId] = useState('dept-hv-csnd');
   const [bootstrapPasscode, setBootstrapPasscode] = useState('');
 
   // Staff login state
@@ -41,8 +43,16 @@ export const StaffLoginPage: React.FC = () => {
       .then((res) => {
         setInitialized(res.initialized);
         setRequiresPasscode(res.requiresBootstrapPasscode);
+        setApiStatusError('');
       })
-      .catch(() => setInitialized(true));
+      .catch((err) => {
+        setInitialized(true);
+        setApiStatusError(
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể kết nối máy chủ xác thực (/api/auth/bootstrap-status).'
+        );
+      });
   }, []);
 
   const handleBootstrapAdmin = async (e: React.FormEvent) => {
@@ -55,6 +65,7 @@ export const StaffLoginPage: React.FC = () => {
         fullName: adminFullName,
         email: adminEmail || undefined,
         password: adminPassword,
+        departmentId: adminDepartmentId || undefined,
         bootstrapPasscode: bootstrapPasscode || undefined,
       });
       setUserDirect(res.user, res.sessionToken);
@@ -138,6 +149,16 @@ export const StaffLoginPage: React.FC = () => {
           </div>
         )}
 
+        {apiStatusError && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-amber-400 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs sm:text-sm text-amber-900 dark:text-amber-200 space-y-1"
+          >
+            <p className="font-bold">Chưa kết nối được máy chủ nghiệp vụ</p>
+            <p>{apiStatusError}</p>
+          </div>
+        )}
+
         {initialized === null ? (
           <div className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-6 text-sm text-stone-500">
             Đang kiểm tra trạng thái khởi tạo hệ thống...
@@ -216,6 +237,26 @@ export const StaffLoginPage: React.FC = () => {
                   onChange={(e) => setAdminPassword(e.target.value)}
                   className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3.5 py-2.5"
                 />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="boot-dept" className="block text-xs font-semibold mb-1">
+                  Đơn vị công tác / đào tạo (*)
+                </label>
+                <select
+                  id="boot-dept"
+                  value={adminDepartmentId}
+                  onChange={(e) => setAdminDepartmentId(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3.5 py-2.5"
+                >
+                  {(systemStatus?.departments?.length
+                    ? systemStatus.departments
+                    : [{ id: 'dept-hv-csnd', code: 'HV-CSND', name: 'Học viện Cảnh sát nhân dân' }]
+                  ).map((dept) => (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.name} ({dept.code})
+                    </option>
+                  ))}
+                </select>
               </div>
               {requiresPasscode && (
                 <div className="sm:col-span-2">

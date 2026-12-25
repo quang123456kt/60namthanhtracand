@@ -4,6 +4,7 @@ import {
   apiClient,
   ApiError,
   getClientSessionToken,
+  resolveWebSocketUrl,
   setClientSessionToken,
   subscribeUnauthorized,
   type SystemStatusPayload,
@@ -120,11 +121,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const token = getClientSessionToken();
-    const wsUrl = `${protocol}//${window.location.host}/ws${
-      token ? `?token=${encodeURIComponent(token)}` : ''
-    }`;
+    const wsUrl = resolveWebSocketUrl(token);
+    if (!wsUrl) return;
     let active = true;
 
     const connect = () => {

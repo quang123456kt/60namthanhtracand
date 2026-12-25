@@ -13,7 +13,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { apiClient, ApiError } from '../../utils/apiClient';
+import { apiClient, ApiError, getClientSessionToken, resolveApiUrl } from '../../utils/apiClient';
 import { COMMUNE_WORK_TEAMS } from '../../server/organization';
 import type {
   CaseRecord,
@@ -212,13 +212,17 @@ export const GovernanceTraysPanel: React.FC<GovernanceTraysPanelProps> = ({
     if (!selectedCase) return;
     setBusy(true);
     try {
-      const resp = await fetch(`/api/governance/cases/${encodeURIComponent(selectedCase.id)}/transfer-immediate`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'ThanhTraSo-Client',
-        },
+      const token = getClientSessionToken();
+      const resp = await fetch(
+        resolveApiUrl(`/api/governance/cases/${encodeURIComponent(selectedCase.id)}/transfer-immediate`),
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'ThanhTraSo-Client',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
         body: JSON.stringify({
           targetCqdtName: transferTarget,
           handoverChannel: 'TRUC_TIEP_STAGING',
