@@ -1,0 +1,179 @@
+Hãy trực tiếp nâng cấp mã nguồn hiện có của website “THANH TRA SỐ – LẮNG NGHE NHÂN DÂN” trong Google AI Studio. Triển khai trên môi trường thử nghiệm, lấy Công an phường Tân Định, Công an Thành phố Hồ Chí Minh làm đơn vị minh họa. Hoàn thành cả giao diện, máy chủ, cơ sở dữ liệu, kiểm soát quyền và kiểm thử. Không dừng ở bản thiết kế.
+
+MỤC TIÊU VÀ PHẠM VI
+
+Cán bộ mở một hồ sơ phải biết ngay việc cần làm, ai được giao, ai có thẩm quyền, phải trình ai, căn cứ nào và còn bao lâu. Lãnh đạo có thể giao việc hoặc trả lại kèm ý kiến ngay trên hồ sơ. Không bắt mọi việc đi tuần tự qua Tổ, phường, tỉnh, Bộ.
+
+Đọc dự án, xác định công nghệ, dữ liệu, biểu mẫu, tuyến trình và quyền hiện có. Sửa tại nguồn mọi quy tắc cũ mặc định phường là cấp thanh tra, mọi đơn do Thanh tra giải quyết, mọi lãnh đạo được ký hoặc mọi tin đều phải chờ duyệt. Giữ giao diện truyền thống 60 năm, thư viện, tài khoản, bản nháp, mã hồ sơ, tệp đính kèm, lịch sử và chức năng hợp lệ. Sao lưu, có phương án hoàn tác, chạy chuyển đổi thử trước khi ghi dữ liệu.
+
+Chỉ dùng dữ liệu giả lập. Hiển thị “THỬ NGHIỆM – Không gửi thông tin vụ việc thật” trên trang gửi, tra cứu và phiếu in. Không gửi ra ngoài, không kết nối hệ thống nghiệp vụ thật, không giả chữ ký, con dấu hoặc số văn bản. Website chưa được công nhận là kênh chính thức thì phải chỉ rõ phạm vi mô phỏng và hướng dẫn sử dụng kênh chính thức đã được đơn vị xác minh.
+
+1. THIẾT LẬP ĐÚNG CƠ CẤU
+
+Theo Điều 4–11 Nghị định 273/2025/NĐ-CP ngày 16/10/2025, thay danh sách “Cấp thanh tra” bằng hai trường độc lập “Đơn vị công tác” và “Cơ quan thực hiện chức năng thanh tra”. Tách quan hệ quản lý cùng cấp, hướng dẫn nghiệp vụ, phối hợp và thẩm quyền giải quyết. Danh mục cơ quan thanh tra gồm ba nhóm sau.
+
+• Thanh tra Bộ Công an. Tham mưu, giúp Bộ trưởng, thực hiện nhiệm vụ theo phạm vi quản lý của Bộ.
+• Thanh tra Công an tỉnh, thành phố trực thuộc trung ương. Tham mưu, giúp Giám đốc Công an cấp tỉnh, làm nhiệm vụ trong phạm vi quản lý và phân cấp. Ví dụ tại TP.HCM là Thanh tra Công an Thành phố Hồ Chí Minh.
+• Thanh tra Cục. Chỉ khởi tạo hai cơ quan theo điểm c khoản 1 Điều 6.
+  – Thanh tra Cục Cảnh sát quản lý trại giam, cơ sở giáo dục bắt buộc, trường giáo dưỡng. Xử lý công việc thanh tra trong nội bộ Cục theo Điều 9.
+  – Thanh tra Cục Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ. Ngoài nhiệm vụ nội bộ, thực hiện thanh tra chấp hành chính sách, pháp luật về phòng cháy, chữa cháy và cứu nạn, cứu hộ theo phạm vi được phân cấp tại Điều 10.
+
+Hồ sơ nhân sự thanh tra tách Chánh Thanh tra, Phó Chánh Thanh tra, Thanh tra viên, sĩ quan/hạ sĩ quan nghiệp vụ, chuyên môn kỹ thuật. Ghi ngạch Thanh tra viên riêng với vai trò Trưởng đoàn hoặc thành viên của từng cuộc thanh tra. Lưu vai trò theo thời gian và số quyết định giao nhiệm vụ.
+
+Không tổ chức ba nhóm này thành ba bậc nối tiếp. Không đặt Thanh tra Cục dưới Thanh tra tỉnh, không gán mọi việc về trại giam hoặc cháy nổ cho Thanh tra Cục. Không tạo Thanh tra huyện, Thanh tra xã/phường hoặc Chánh Thanh tra phường. Giữ tên đơn vị cũ trong lịch sử, ngừng dùng cho hồ sơ mới nếu không còn phù hợp.
+
+Ở đơn vị không có tổ chức thanh tra, cấu hình cán bộ thanh tra chuyên trách khi quân số từ 200 cán bộ, chiến sĩ trở lên, kiêm nhiệm khi dưới 200. Số lượng do Thủ trưởng đơn vị, địa phương quyết định. Chỉ dùng thông tin bố trí đã xác nhận, không đưa quân số thật lên bản thử nghiệm, không suy đoán quân số Tân Định. Cán bộ này tham mưu về tiếp công dân, giải quyết khiếu nại, tố cáo, phòng chống tham nhũng, lãng phí, tiêu cực và công việc nội bộ theo Điều 11. Không mặc nhiên là Thanh tra viên hoặc người ký.
+
+Phường Tân Định có Ban Chỉ huy và danh mục nội bộ do dự án cung cấp gồm Tổ Tham mưu, tổng hợp, Tổ An ninh, Tổ Phòng, chống tội phạm, Tổ Trật tự và Tổ Cảnh sát khu vực. Hiển thị từng tổ thành một lựa chọn riêng. Cho phép cấu hình theo đơn vị, không gán đây là cơ cấu bắt buộc của Nghị định 273. Tổ chỉ nhận nhiệm vụ hợp lệ, không trở thành cơ quan thanh tra hay Cơ quan điều tra (CQĐT).
+
+2. TRANG GỬI THÔNG TIN VÀ SỔ TIẾP NHẬN
+
+Giữ một cửa vào, ba lựa chọn dễ hiểu và mục “Tôi chưa rõ loại việc”.
+A. Phản ánh, kiến nghị, khiếu nại, tố cáo trong CAND.
+B. Ý kiến liên quan đến cuộc thanh tra hoặc kết luận thanh tra.
+C. Tố giác, báo tin về tội phạm.
+Tách mục “Văn bản kiến nghị khởi tố” cho đầu mối cơ quan nhà nước có thẩm quyền và cán bộ ghi nhận văn bản đến. Không đòi người dân chọn đúng điều luật, cơ quan giải quyết hoặc tên tổ mới được gửi thông tin.
+
+Giữ quy trình 5 bước khi phù hợp. Hiện trường nhập theo loại việc. Ghi kênh, thời điểm nhận thực tế, người nhận, cơ quan chuyển, người gửi và phương thức liên hệ an toàn nếu có, đối tượng liên quan, thời gian, địa điểm, nội dung, yêu cầu, tài liệu, yêu cầu bảo mật/bảo vệ và dấu hiệu khẩn cấp. Hỗ trợ cán bộ ghi nhận cả trường hợp đến trực tiếp, qua bưu chính, điện thoại, cơ quan chuyển hoặc kênh khác theo từng nghiệp vụ. Không áp điều kiện chữ ký, đăng nhập, căn cước, đủ tài liệu của đơn hành chính để chặn ghi nhận nguồn tin tội phạm. Nếu nguy hiểm tức thời, hiển thị hướng dẫn liên hệ trực tiếp cơ quan Công an, không yêu cầu chờ phản hồi trên web.
+
+Tách thời điểm gửi web, tiếp nhận thực tế, vào sổ, thụ lý và chuyển giao. Mã theo dõi web chỉ xác nhận dữ liệu đã ghi thành công. Không tự coi thao tác gửi web là ký đơn, thụ lý hay ban hành văn bản. Hỗ trợ ghi số đến, sổ theo dõi và liên kết bản gốc theo kênh. Bảo toàn bản gốc, tài liệu bổ sung lưu thành phiên bản riêng.
+
+3. PHÂN LOẠI VÀ XÁC ĐỊNH NGƯỜI GIẢI QUYẾT
+
+Căn cứ nội dung, mục đích và yêu cầu thực tế. Nhãn người gửi chỉ là gợi ý. Khi có dấu hiệu tội phạm, ưu tiên ngay quy trình mục 4. Không để AI tự bác đơn, kết luận hành vi, xác định tội danh hoặc tự ban hành quyết định.
+
+3.1. Đơn trong CAND
+
+Áp dụng Điều 6–25 Thông tư 176/2026/TT-BCA theo từng trường hợp. Ghi riêng loại đơn, điều kiện xử lý, thẩm quyền và hướng xử lý. Cho chọn đề xuất thụ lý, hướng dẫn, chuyển, đề nghị bổ sung hoặc lưu theo căn cứ tương ứng. Không tự xóa đơn trùng, đơn thiếu thông tin. Với thông tin tố cáo không rõ họ tên, địa chỉ nhưng xác định được người vi phạm, có tài liệu cụ thể và cơ sở xác minh, mở nhánh xem xét kiểm tra theo Điều 15. Không tự thụ lý như tố cáo đủ điều kiện.
+
+• Phản ánh, kiến nghị về phục vụ, thái độ ứng xử, khó khăn trong thực hiện nhiệm vụ hoặc đề xuất cải tiến. Trong CAND thì chuyển đúng đơn vị phụ trách. Ngoài CAND thì lập hướng dẫn, trả tài liệu và phúc đáp nơi chuyển khi thuộc trường hợp phải phúc đáp. Kiến nghị về quy định hành chính thuộc chức năng quản lý nhà nước của Bộ đi theo cơ chế riêng, loại khỏi luồng xử lý chung của Thông tư 176.
+• Khiếu nại quyết định, hành vi hành chính. Ghi người ban hành/thực hiện, người quản lý trực tiếp, lần khiếu nại, quyết định lần đầu hoặc căn cứ hết hạn. Theo Điều 5 Thông tư 172/2026/TT-BCA, Trưởng Công an cấp xã giải quyết lần đầu đối với việc của mình và cán bộ, chiến sĩ do mình trực tiếp quản lý. Với cấp phòng và tương đương, đối chiếu khoản 2. Giám đốc Công an cấp tỉnh hoặc Cục trưởng, Thủ trưởng tương đương giải quyết lần đầu trong phạm vi của mình và lần hai đối với cấp dưới trực tiếp theo khoản 3. Bộ trưởng giải quyết theo khoản 4. Ví dụ khiếu nại lần hai đủ điều kiện sau lần đầu của Trưởng Công an phường Tân Định thì trình Giám đốc Công an TP.HCM. Không tự tạo khiếu nại lần hai, không sinh cấp thứ ba.
+• Khiếu nại hành chính, kỷ luật sai đơn vị nhưng trong CAND thì hỗ trợ chuyển đúng Thủ trưởng và thông báo bằng văn bản cho người khiếu nại, nơi chuyển, Thanh tra Công an cùng cấp nếu có. Ngoài thẩm quyền CAND thì hướng dẫn và trả tài liệu theo Điều 10–11 Thông tư 176. Không dùng một cách xử lý cho mọi trường hợp sai nơi nhận.
+• Khiếu nại kỷ luật dùng bảng Điều 6 Thông tư 172 riêng theo đối tượng và người ban hành. Khiếu nại, tố cáo về tố tụng hình sự, thi hành án hình sự, tạm giữ, tạm giam, cấm đi khỏi nơi cư trú và khiếu nại trong đề nghị đặc xá phải chuyển nhánh chuyên ngành. Xác định tư cách người thực hiện tại thời điểm phát sinh hành vi.
+• Tố cáo vi phạm nhiệm vụ, công vụ. Áp dụng Điều 5 Nghị định 22/2019/NĐ-CP đã sửa bởi Nghị định 224/2025/NĐ-CP. Trưởng Công an cấp xã giải quyết đối với tổ và cán bộ, chiến sĩ thuộc quyền trực tiếp, trừ Phó Trưởng Công an cấp xã. Tố cáo Trưởng, Phó Trưởng Công an phường hoặc đơn vị phường trực thuộc thì trình Giám đốc Công an cấp tỉnh. Tố cáo Giám đốc, Phó Giám đốc Công an cấp tỉnh, Cục trưởng, Phó Cục trưởng thuộc Bộ hoặc đơn vị cấp tỉnh, cấp Cục thì trình Bộ trưởng theo phạm vi luật định. Với cấp phòng, cấp Cục, người chuyển công tác, vụ việc nhiều người, tố cáo tiếp hoặc dấu hiệu thiếu khách quan, đối chiếu các khoản tương ứng trước khi chọn người giải quyết. Không suy ra thẩm quyền chỉ từ địa chỉ.
+• Tố cáo vi phạm quản lý nhà nước về an ninh, trật tự theo phạm vi quản lý của Thủ trưởng có thẩm quyền. Phân biệt tố cáo vi phạm quy định của Bộ, tố cáo về hoạt động thanh tra và thông tin tham nhũng, lãng phí, tiêu cực. Đây là các nhãn giúp rà soát nội dung, không tự giao cho một đơn vị chung.
+• Đơn nhiều nội dung. Giữ nguyên bản gốc, tách việc liên kết có quyền truy cập và hạn riêng. Lập hướng dẫn tách đơn theo Điều 20 Thông tư 176. Nếu có phần tố giác kèm tài liệu, chứng cứ thì hỗ trợ Thủ trưởng trích sao phần liên quan và chuyển ngay CQĐT có thẩm quyền. Không chờ viết lại đơn hoặc xử lý xong phần khác.
+
+3.2. Việc liên quan đến hoạt động thanh tra
+
+Theo Điều 42 Nghị định 273 và Điều 72–76 Nghị định 216/2025/NĐ-CP, bổ sung số quyết định thanh tra, Đoàn, Trưởng đoàn, người ra quyết định, cơ quan ban hành kết luận, số và ngày công bố kết luận, nội dung bị kiến nghị, tư cách người gửi. Chưa có số văn bản vẫn cho ghi nhận, hỗ trợ tra cứu nội bộ.
+
+• Khiếu nại quyết định, hành vi của Thủ trưởng cơ quan thanh tra, Trưởng đoàn hoặc thành viên Đoàn trong hoạt động thanh tra thì trình Thủ trưởng cơ quan thanh tra theo Điều 72.
+• Kiến nghị nội dung kết luận thì trình Thủ trưởng cơ quan thanh tra đã ban hành kết luận. Theo dõi riêng thời hạn kiến nghị bằng văn bản 30 ngày từ ngày công bố và hạn giải quyết, thông báo 30 ngày từ ngày nhận kiến nghị.
+• Kiến nghị, phản ánh về thời gian, nội dung, phương pháp làm việc của Đoàn thì chuyển Trưởng đoàn giải quyết, thông báo trong 05 ngày làm việc từ khi nhận. Vượt thẩm quyền thì báo cáo người ra quyết định thanh tra và thông báo cho người gửi.
+• Kiến nghị, phản ánh về hành vi bị cấm, vi phạm của Trưởng đoàn hoặc thành viên khi thực hiện nhiệm vụ thì trình người ra quyết định thanh tra, theo dõi hạn 15 ngày từ khi nhận. Nếu bản chất là tố cáo, áp dụng pháp luật về tố cáo.
+• Không tự mở cuộc thanh tra từ đơn. Nếu có đề xuất thanh tra, lập hồ sơ riêng, kiểm tra đối tượng, phạm vi và căn cứ tại Điều 4, 20, 24. Chánh Thanh tra có thẩm quyền ra quyết định và thành lập Đoàn theo Điều 22, 26. Trưởng đoàn trình người ra quyết định duyệt kế hoạch, báo cáo và dự thảo kết luận. Dự thảo của Thanh tra Bộ bắt buộc thẩm định, cấp tỉnh và Cục theo quyết định khi cần. Tách bước xin ý kiến Thủ trưởng Công an cùng cấp khỏi việc người ra quyết định thanh tra ban hành kết luận theo Điều 31–32. Hỗ trợ theo dõi thực hiện theo Điều 34–35. Không dùng thời hạn cuộc thanh tra làm hạn xử lý đơn.
+
+4. NGUỒN TIN VỀ TỘI PHẠM VÀ KIẾN NGHỊ KHỞI TỐ
+
+Tạo sổ riêng. Không dùng chung nút “Duyệt trả lời kiến nghị” để kết thúc nguồn tin. Các quy tắc dưới đây cho mốc 23/12/2026 dựa trên Điều 36, 37, 144–149 Bộ luật Tố tụng hình sự (BLTTHS) đang áp dụng và Điều 6 Thông tư liên tịch 04/2025/TTLT-BCA-VKSNDTC-TANDTC.
+
+4.1. Phân biệt chủ thể và đường đi
+
+• Tố giác về tội phạm do cá nhân cung cấp. Tin báo về tội phạm có thể từ cơ quan, tổ chức, cá nhân hoặc phương tiện thông tin đại chúng. Hỗ trợ lời nói và văn bản. Nếu cá nhân viết “đề nghị khởi tố”, vẫn ghi nhận và phân loại theo nội dung, không yêu cầu đổi tiêu đề.
+• Kiến nghị khởi tố theo khoản 3 Điều 144 là văn bản của cơ quan nhà nước có thẩm quyền, kèm chứng cứ, tài liệu gửi đến CQĐT hoặc Viện kiểm sát (VKS) có thẩm quyền. Ghi cơ quan, người ký, số, ngày văn bản, nơi nhận, danh mục kèm theo. Nếu văn bản đến nhầm Công an cấp xã, ghi sổ văn bản đến, bảo toàn và hỗ trợ chuyển ngay đúng CQĐT/VKS, lưu xác nhận giao nhận. Không cấp cho phường tư cách độc lập thụ lý kiến nghị khởi tố. Thiếu tài liệu thì đánh dấu để kiểm tra, không bỏ qua thông tin có dấu hiệu tội phạm.
+• Trong khi tiến hành thanh tra, nếu phát hiện vụ việc có dấu hiệu tội phạm, Trưởng đoàn báo cáo để người ra quyết định thanh tra chuyển ngay hồ sơ, tài liệu và văn bản kiến nghị khởi tố cho CQĐT có thẩm quyền, đồng thời thông báo VKS nhân dân cùng cấp theo khoản 2 Điều 29 Luật Thanh tra. Tạo hai nhiệm vụ có xác nhận riêng, theo dõi kết quả. Không chuyển vòng qua phường hoặc đợi kết luận thanh tra.
+
+4.2. Công an cấp xã tiếp nhận tố giác, tin báo
+
+Tổ chức thao tác nhanh “Ghi nhận tin mới” → “Lập biên bản, ghi sổ” → “Kiểm tra, xác minh sơ bộ” và “Chuyển ngay CQĐT có thẩm quyền”. Cho phép báo, chuyển ngay song song và bổ sung tài liệu tiếp theo. Theo khoản 3 Điều 146, kèm theo tài liệu, đồ vật liên quan. Không chờ đủ biểu mẫu web, xác nhận địa bàn, Tổ trưởng, Ban Chỉ huy, Thanh tra tỉnh hoặc duyệt tuần tự. Trực ban ghi nhận đầy đủ cả tin sai địa bàn, chưa rõ nơi xảy ra, tin trùng có tình tiết mới hoặc khẩn cấp.
+
+Tạo nút “Báo ngay / Chuyển ngay” ở cả hai phân hệ cho người trực có nhiệm vụ. Báo lãnh đạo trực song song. Ghi thời điểm, người giao, người nhận, kênh, danh mục tài liệu/đồ vật, số biên bản, xác nhận và kết quả liên hệ. Đối chiếu thẩm quyền theo tính chất vụ việc, địa bàn, đối tượng và cơ quan chuyên trách. Không mặc định mọi tin về một tổ hoặc một CQĐT. Nếu chưa xác định được nơi nhận hoặc mất kết nối, cảnh báo trực ban ngay để xử lý qua kênh nghiệp vụ dự phòng, ghi lại giao nhận và đối soát. Không đánh dấu đã chuyển chỉ vì tạo phiếu hoặc gửi lỗi.
+
+4.3. Khi được giao giải quyết theo tố tụng
+
+Phân biệt phân công nội bộ để tiếp nhận, hỗ trợ với phân công tố tụng. Trưởng, Phó Trưởng Công an xã/phường hoặc cán bộ Tổ Phòng, chống tội phạm không tự có quyền ra quyết định tố tụng do chức vụ.
+
+Để mở quyền theo khoản 1a Điều 37 và Điều 6 Thông tư liên tịch 04/2025, kiểm tra đồng thời các điều kiện sau.
+
+• Đúng Điều tra viên trung cấp hoặc cao cấp là Trưởng Công an cấp xã. Chỉ xét Phó Trưởng đủ ngạch nếu Trưởng đủ ngạch vắng mặt hoặc đơn vị chưa có Trưởng là Điều tra viên trung cấp, cao cấp. Lưu căn cứ.
+• Đúng vụ việc về tội ít nghiêm trọng hoặc nghiêm trọng trên địa bàn thuộc phạm vi cho phép. Vụ liên quan nhiều xã phải có phân công hợp lệ cho một trong các địa bàn liên quan theo khoản 6. Chưa rõ tính chất thì báo CQĐT, không tự xếp loại bằng từ khóa.
+• Đúng văn bản, người giao, phạm vi việc và thời điểm. Tách ủy quyền thực hiện từng hoạt động tại khoản 2 với phân công thụ lý, giải quyết theo khoản 4. Kiểm tra Thủ trưởng Cơ quan Cảnh sát điều tra Công an cấp tỉnh hoặc Phó Thủ trưởng được ủy quyền khi phân công theo khoản 4. Theo dõi gửi ngay văn bản ủy quyền tại khoản 2 cho VKS có thẩm quyền. Không dùng ủy quyền một hoạt động để mở quyền giải quyết toàn bộ.
+• Đúng tư cách, giới hạn và thể thức ký theo khoản 7, gắn với Cơ quan Cảnh sát điều tra Công an cấp tỉnh. Không dùng con dấu phường thay thế. Không mở quyền quyết định áp dụng, thay đổi, hủy bỏ biện pháp điều tra tố tụng đặc biệt. Với Điều tra viên khác, chỉ thực hiện nhiệm vụ đúng căn cứ phân công riêng.
+• Nếu thiếu điều kiện, khóa thao tác vượt quyền, vẫn cho tiếp nhận, báo và chuyển ngay. Khi CQĐT đã tiếp nhận, phường theo dõi giao nhận và thực hiện phần được giao, không tự công bố kết quả. Tách “Đã bàn giao” khỏi “Đã giải quyết”. Chỉ người có thẩm quyền được cập nhật quyết định khởi tố, không khởi tố, tạm đình chỉ, phục hồi theo văn bản hợp lệ.
+
+5. GIAO DIỆN PHÂN CÔNG, TRÌNH VÀ KÝ
+
+Bố trí các khay “Mới nhận”, “Cần chuyển ngay”, “Chờ xác định thẩm quyền”, “Chờ phân công”, “Việc của tôi”, “Chờ tôi duyệt”, “Đã trả lại”, “Chờ xác nhận giao nhận”, “Sắp đến hạn”, “Quá hạn”, “Đã hoàn tất”. Các khay là bộ lọc, không ép mọi hồ sơ qua cùng một dãy trạng thái.
+
+Mở hồ sơ bằng một lần chọn. Bên trái là bản gốc và tệp, giữa là dòng thời gian, bên phải là phần “Đề xuất xử lý”. Trên điện thoại hiển thị theo thẻ. Nêu rõ 5 thông tin trước nút gửi trình gồm loại việc, nơi giải quyết, người có thẩm quyền, căn cứ và hạn. Nếu không đủ dữ kiện, chỉ rõ thông tin còn thiếu và đầu mối trực cần báo.
+
+• “Giao việc” chọn một đơn vị/tổ chủ trì, một người chịu trách nhiệm, người phối hợp, nhiệm vụ, thời hạn nội bộ và mức ưu tiên. Lọc theo quyền, phân công đang hiệu lực, lịch trực và số việc đang xử lý. Cho thay người kèm lý do và bàn giao. Hạn nội bộ không được đẩy lùi hạn luật định.
+• “Trình lãnh đạo” tự điền đúng chức danh và tài khoản từ bảng thẩm quyền. Phân biệt xin ý kiến, đề xuất giao việc, đề xuất thụ lý, chuyển đúng thẩm quyền, trình ký và báo cáo kết quả. Trình Tổ trưởng để rà soát nếu cần. Trình Ban Chỉ huy phường, lãnh đạo phòng, Chánh Thanh tra, Cục trưởng, Giám đốc, Bộ trưởng hoặc Thủ trưởng CQĐT theo đúng việc. Cấp trưởng không sẵn sàng thì chỉ chọn cấp phó có căn cứ hợp lệ cho đúng hành vi. Không có tài khoản liên thông thì lập phiếu chuyển ngoài hệ thống, chờ chứng từ giao nhận.
+• Tại khay của lãnh đạo, hiển thị trước hồ sơ khẩn, nơi đề xuất chuyển, lý do, hạn gần nhất và vướng mắc. Cho thao tác “Đồng ý và giao việc” sau khi xác nhận nếu đủ quyền. Hỗ trợ giao hàng loạt nhiệm vụ hành chính cùng loại, kiểm tra riêng từng hồ sơ. Không duyệt hàng loạt quyết định giải quyết, quyết định tố tụng hoặc nội dung gửi công dân.
+• “Phiếu trình” gồm mã, tóm tắt, yêu cầu người gửi, nhận định phân loại, điều khoản áp dụng, đề xuất, người chủ trì, hạn, mức bảo mật, dự thảo và tài liệu kèm. Chỉ cho chọn người đủ thẩm quyền. Nút “Đồng ý đề xuất”, “Cho ý kiến”, “Trả chỉnh sửa”, “Ký ban hành”, “Phát hành” có quyền và nhật ký riêng. Trả lại phải có lý do. Thay nội dung sau duyệt phải tạo phiên bản mới, vô hiệu duyệt cũ. Không giả lập chữ ký có giá trị pháp lý.
+• Cung cấp bản dự thảo có nhãn thử nghiệm theo Điều 5 Thông tư 176, gồm Phiếu đề xuất xử lý đơn (01), Phiếu chuyển đơn (02), Thông báo về việc chuyển đơn (03), Phiếu hướng dẫn đơn một nội dung (04) và nhiều nội dung (05). Không dùng mẫu này thay biên bản hoặc quyết định tố tụng. Chỉ gắn nhãn đúng mẫu quy định sau khi đã đối chiếu bản gốc.
+• Trên bảng điều hành, thống kê riêng số đã nhận, đã chuyển, đã xác nhận, đã thụ lý, đã giải quyết, đang chờ ký và quá hạn. Phân biệt một đơn gốc với các việc liên kết, không cộng trùng. Báo cáo tổng hợp theo đơn vị, tổ, loại việc, thời gian và quyền xem. Chỉ tiêu tốc độ không tự quyết định kết quả xử lý.
+
+6. QUY TẮC THỜI HẠN, DỮ LIỆU VÀ QUYỀN
+
+Lưu từng quy tắc theo loại việc, giai đoạn, chủ thể, căn cứ, ngày hiệu lực, ngày hết hiệu lực, sự kiện bắt đầu, số ngày hoặc tháng và loại ngày. Tính theo giờ Việt Nam, đúng lịch nghỉ và quy tắc của từng thủ tục. Ghi riêng thời điểm cơ quan đầu tiên nhận, cơ quan có thẩm quyền nhận, ngày công bố, ngày ký, ngày thụ lý. Đổi người, chuyển đơn, xin bổ sung hoặc trả dự thảo không tự đặt lại đồng hồ. “Ngay” là cảnh báo tức thời, không đổi thành hạn 24 giờ hay một ngày làm việc.
+
+Các mốc cần kiểm thử ngoài mục 3.2.
+• Khiếu nại hành chính, kỷ luật đủ điều kiện thuộc thẩm quyền theo khoản 1 Điều 7 Thông tư 172. Mốc thụ lý là 07 ngày làm việc từ khi nhận, tách khỏi thời hạn giải quyết.
+• Đơn tố cáo công vụ thuộc CAND nhưng sai thẩm quyền trong trường hợp điểm b khoản 1 Điều 12 Thông tư 176. Chuyển trong 05 ngày làm việc kể từ ngày nhận và lập thông báo bằng văn bản cho người tố cáo, Thanh tra Công an cùng cấp với đơn vị có thẩm quyền giải quyết theo quy định. Có dấu hiệu tội phạm thì chuyển ngay theo nhánh tố tụng.
+• Đơn nhiều nội dung xử lý trong 05 ngày làm việc từ khi nhận. Phản ánh, kiến nghị thông thường thuộc thẩm quyền theo khoản 2 Điều 21 Thông tư 176 có hạn giải quyết 30 ngày làm việc từ ngày tiếp nhận, tách mốc xử lý ban đầu. Nếu vì lý do khách quan không hoàn thành thì lập báo cáo bằng văn bản lên cấp trên trực tiếp. Không tự gia hạn.
+• Theo dõi riêng việc trả lời nơi đã chuyển đơn theo khoản 1 Điều 21 Thông tư 176. Mốc chung 15 ngày từ ngày có kết quả. Đơn do cơ quan của Quốc hội, đại biểu Quốc hội, đại biểu Hội đồng nhân dân, Ban tiếp công dân chuyển đến áp dụng 07 ngày làm việc từ ngày vụ việc được xử lý, giải quyết hoặc thông báo ngay nếu đã xử lý, giải quyết trước đó. Không dùng mốc này để lùi nghĩa vụ chuyển ngay nguồn tin.
+• Với cơ quan có trách nhiệm theo khoản 5 Điều 146 BLTTHS, theo dõi thông báo bằng văn bản cho VKS có thẩm quyền trong 03 ngày từ ngày tiếp nhận. Theo Điều 147, theo dõi mốc giải quyết thông thường 20 ngày từ ngày nhận của chủ thể có trách nhiệm, trường hợp luật định có thể kéo dài tổng thời hạn không quá 02 tháng. Đề nghị gia hạn bằng văn bản chậm nhất 05 ngày trước khi hết hạn theo khoản 2. Chỉ ghi nhận gia hạn một lần, tối đa 02 tháng khi có quyết định hợp lệ của Viện trưởng VKS có thẩm quyền. Không gán các mốc này thành thời hạn giữ tin ở phường.
+
+Bắt buộc kiểm tra trên máy chủ từng thao tác xem, tải, sửa, giao, chuyển, duyệt, ký, phát hành và xuất dữ liệu. Tách chức vụ, ngạch, tư cách tố tụng, quyền kỹ thuật và phạm vi hồ sơ. Người bị tố cáo không được nhận nhiệm vụ xử lý tố cáo về mình hoặc truy cập danh tính người tố cáo qua thông báo, tệp, tìm kiếm, báo cáo. Nếu cả tổ bị tố cáo thì bỏ qua khay tổ đó. Không áp máy móc quy tắc này để tước thẩm quyền giải quyết khiếu nại lần đầu của người có quyết định hành chính bị khiếu nại. Tách yêu cầu bảo vệ người cung cấp thông tin và chuyển riêng đến người có trách nhiệm. Quản trị kỹ thuật không mặc nhiên đọc hồ sơ.
+
+Tách dữ liệu người gửi khỏi nội dung nghiệp vụ. Tệp lưu riêng tư, kiểm tra quyền từng lượt tải. Không đưa thông tin nhạy cảm vào mã QR, nhật ký kỹ thuật, thư hoặc tin nhắn. Chỉ hiển thị cho người gửi phần được phép cung cấp sau khi xác thực phù hợp. Không công khai danh tính cán bộ xử lý, đề xuất, tài liệu xác minh hay dự thảo. Không gửi dữ liệu hồ sơ thật vào AI hoặc dịch vụ ngoài dự án.
+
+Lưu bền vững phiếu gốc, từng việc, lịch sử phân loại, phân công, quyết định giao quyền, tài liệu, thời hạn, ý kiến, phiên bản trình, kết quả và xác nhận giao nhận. Chống tạo trùng khi bấm hai lần, chặn hai người cùng duyệt phiên bản cũ. Không dùng dữ liệu trình diễn hoặc localStorage thay cơ sở dữ liệu. Nhật ký nghiệp vụ ghi ai, khi nào, với tư cách gì, thao tác, căn cứ, trạng thái trước/sau và lý do. Không sửa hồi tố lịch sử.
+
+Quy tắc chưa đủ căn cứ phải hiện “Cần xác định thẩm quyền”, giữ khả năng tiếp nhận và xử lý khẩn. Không tự chế quy định nội bộ, không tự thêm quyền bằng tài khoản quản trị. Với việc chuyển tiếp qua 01/03/2027, rà soát lại theo BLTTHS 50/2026/QH16, Nghị quyết 60/2026/QH16, Luật Tổ chức cơ quan điều tra hình sự mới và hướng dẫn có hiệu lực. Giữ lịch sử căn cứ cũ, đánh giá lại cả hồ sơ đang mở. Không chỉ dựa vào ngày tạo hồ sơ, không áp dụng trước các điều khoản chưa có hiệu lực.
+
+7. KIỂM THỬ VÀ BÀN GIAO
+
+Chạy trên dữ liệu giả lập tại Tân Định, dùng tài khoản khác nhau trên điện thoại và máy tính hoặc trình duyệt độc lập. Kiểm tra cả thao tác giao diện lẫn yêu cầu trực tiếp đến API kiểm thử. Mỗi ca dưới đây phải có kết quả mong đợi và kết quả thực tế.
+
+01. Phản ánh về hướng dẫn thủ tục ở phường. Đề xuất đúng đơn vị, giao đúng người, trình trả lời và chỉ người gửi xem được phản hồi đã phát hành.
+02. Khiếu nại lần đầu quyết định hành chính của Trưởng Công an phường. Trình Trưởng Công an phường. Lần hai đủ điều kiện trình Giám đốc Công an TP.HCM.
+03. Tố cáo công vụ một cán bộ hoặc một tổ thuộc phường. Trình Trưởng Công an phường, loại người hoặc tổ bị tố cáo khỏi luồng xử lý.
+04. Tố cáo công vụ Trưởng hoặc Phó Trưởng Công an phường. Trình Giám đốc Công an TP.HCM qua đầu mối có quyền. Không cần chính người bị tố cáo duyệt chuyển.
+05. Cùng một cuộc thanh tra, thử phản ánh lịch làm việc, phản ánh vi phạm của thành viên và kiến nghị nội dung kết luận. Xác định đúng ba tư cách xử lý và ba mốc hạn khác nhau.
+06. Tin về trộm cắp, chưa có tài khoản, chưa có chứng cứ kèm theo hoặc sai địa bàn. Vẫn ghi nhận, lập biên bản và hỗ trợ chuyển ngay, không chờ đủ chuỗi duyệt.
+07. Công dân đặt tiêu đề “Kiến nghị khởi tố”. Phân loại theo nội dung tố giác hoặc tin báo. Khi cơ quan nhà nước có thẩm quyền gửi văn bản kiến nghị khởi tố nhầm đến phường, ghi văn bản đến, chuyển đúng nơi và lưu giao nhận.
+08. Đơn vừa phản ánh thái độ vừa tố giác nhận tiền kèm chứng cứ. Trích sao và chuyển ngay phần tội phạm, bảo vệ người cung cấp tin, hướng dẫn tách phần còn lại.
+09. Phát hiện dấu hiệu tội phạm trong cuộc thanh tra. Theo dõi riêng việc chuyển hồ sơ kèm văn bản kiến nghị khởi tố đến CQĐT và thông báo VKS.
+10. Phó Trưởng đủ ngạch nhưng không đáp ứng điều kiện thay Trưởng, hoặc chỉ có ủy quyền một hoạt động. Khóa quyền giải quyết vượt phạm vi. Thử thêm trường hợp đủ điều kiện và có phân công hợp lệ.
+11. Tổ trưởng hoặc quản trị kỹ thuật thử ký thay, tải tài liệu ngoài quyền, dùng quyền đã hết hiệu lực. Máy chủ phải từ chối và ghi nhật ký.
+12. Hỏng kết nối khi chuyển gấp, có hai người cùng duyệt, hồ sơ qua ngày nghỉ, thay người và hồ sơ chuyển tiếp qua 01/03/2027. Không mất tin, không báo chuyển thành công giả, không ký trùng, không tự đặt lại hạn.
+13. Dữ liệu cũ ghi “Thanh tra phường”. Giữ nguyên dấu vết lịch sử, đưa hồ sơ chưa rõ thẩm quyền vào danh sách rà soát, không tự gán người ký mới. Kiểm tra ngưỡng giả lập 199 và 200.
+14. Kiểm tra đăng nhập, lưu nháp ở bước 3, đính kèm, gửi, tải lại, cấp mã một lần, phân công, trả chỉnh sửa, trình lại, xử lý và tra cứu từ hai thiết bị. Các trang truyền thống vẫn hoạt động.
+
+Triển khai theo thứ tự cơ cấu và dữ liệu → tiếp nhận và chuyển ngay → bảng thẩm quyền → phân công và trình lãnh đạo → hạn, báo cáo, kiểm thử. Tiếp tục các phần độc lập nếu thiếu dịch vụ ngoài. Khi xong, bàn giao danh sách tệp, API và thay đổi cơ sở dữ liệu, cách hoàn tác, bảng “Loại việc | Điều kiện | Nơi nhận | Người giải quyết | Người ký | Hạn | Căn cứ”, hướng dẫn kiểm thử và danh sách cấu hình cần đơn vị xác nhận. Báo riêng “Đã kiểm thử đạt”, “Không đạt”, “Chưa chạy”, “Cần cấu hình”. Không đưa hệ thống ra vận hành thật, không khẳng định đã đạt yêu cầu pháp lý khi chưa được đơn vị có thẩm quyền thẩm định.
+
+8. NGUỒN ĐỐI CHIẾU CHO LẬP TRÌNH VÀ KIỂM THỬ
+
+Mốc rà soát 23/12/2026. Đọc tệp 273-nd.signed-2(1).pdf nếu đính kèm, đặc biệt trang 2–4, 8–10, 12–13, 16. Ưu tiên văn bản áp dụng đúng loại việc và thời điểm. Không dùng dự thảo làm căn cứ cấp quyền. Nếu không truy cập được một nguồn, ghi rõ nội dung cần đối chiếu và giữ kiểm soát đối với quyết định chưa đủ căn cứ.
+
+[1] Nghị định 273/2025/NĐ-CP, tổ chức và hoạt động thanh tra CAND
+https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/10/273-nd.signed.pdf
+
+[2] Luật Thanh tra 84/2025/QH15, đặc biệt khoản 2 Điều 29
+https://vanban.chinhphu.vn/?docid=214594&pageid=27160
+
+[3] Nghị định 216/2025/NĐ-CP, Điều 72–76
+https://vanban.chinhphu.vn/?docid=214814&pageid=27160
+
+[4] Thông tư 176/2026/TT-BCA, tiếp nhận, phân loại, xử lý đơn và quản lý công tác giải quyết đơn trong CAND, có hiệu lực từ 14/12/2026
+https://bocongan.gov.vn/media/bca-media/library-20261120084057-f094cf7a-1675-4c3a-84d7-2ecbe1971920-thong-tu-176-2026-tt-bca.pdf
+
+[5] Thông tư 172/2026/TT-BCA, đặc biệt Điều 5–7 về khiếu nại trong CAND
+https://congbao.chinhphu.vn/van-ban/thong-tu-so-172-2026-tt-bca-470823/69802.htm
+
+[6] Nghị định 22/2019/NĐ-CP, đọc Điều 5 cùng Nghị định 224/2025/NĐ-CP
+https://vanban.chinhphu.vn/?docid=196297&pageid=27160
+https://vanban.chinhphu.vn/?classid=0&docid=214936&pageid=27160
+
+[7] BLTTHS 2015 đã sửa đổi, bản hợp nhất số 172/2026/VBHN-LQ-VPQH, chú ý khoản 1a Điều 37 và Điều 144–149
+https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/172-vbhn-vpqh.signed.pdf
+
+[8] Thông tư liên tịch 04/2025/TTLT-BCA-VKSNDTC-TANDTC, đặc biệt Điều 6
+https://congbao.chinhphu.vn/tai-ve-van-ban-so-04-2025-ttlt-bca-vksndtc-tandtc-45493-57546?format=pdf
+
+[9] Chuyển tiếp sang BLTTHS 50/2026/QH16, Nghị quyết 60/2026/QH16
+https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/12/luat50boluattotunghinhsu.signed.pdf
+https://vanban.chinhphu.vn/?classid=1&docid=220461&pageid=27160

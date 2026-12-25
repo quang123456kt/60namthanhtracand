@@ -1,0 +1,131 @@
+import 'dotenv/config';
+import http from 'node:http';
+import path from 'node:path';
+import express from 'express';
+import { SqliteRepository } from './src/server/db/sqliteRepository.ts';
+import { csrfProtectionMiddleware } from './src/server/httpContext.ts';
+import { RealtimeHub } from './src/server/realtime.ts';
+import { ensureVaultDirectory, resolveSecurityKeys } from './src/server/security.ts';
+import { createAuthRouter } from './src/server/routes/authRoutes.ts';
+import { createCaseRouter } from './src/server/routes/caseRoutes.ts';
+import { createAdminRouter } from './src/server/routes/adminRoutes.ts';
+import { createMediaRouter } from './src/server/routes/mediaRoutes.ts';
+import { createGovernanceRouter } from './src/server/routes/governanceRoutes.ts';
+
+export interface AppServerOptions {
+  dbPath?: string;
+  vaultDir?: string;
+  mediaDir?: string;
+  serveFrontend?: boolean;
+}
+
+export async function createOperationalServer(options: AppServerOptions = {}) {
+  const dbPath =
+    options.dbPath ||
+    process.env.SQLITE_DB_PATH ||
+    path.resolve(process.cwd(), 'data', 'thanhtraso_staging.db');
+  const vaultDir =
+    options.vaultDir ||
+    process.env.VAULT_DIR ||
+    path.resolve(process.cwd(), 'data', 'vault');
+  const mediaDir =
+    options.mediaDir ||
+    process.env.MEDIA_UPLOAD_DIR ||
+    path.resolve(process.cwd(), 'data', 'media_uploads');
+
+  ensureVaultDirectory(vaultDir);
+  ensureVaultDirectory(mediaDir);
+  const { vaultKey } = resolveSecurityKeys();
+  const repo = new SqliteRepository(dbPath);
+
+  const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  // Security headers compatible with iframe preview (no X-Frame-Options: DENY)
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+
+  app.use(express.json({ limit: '2mb' }));
+  app.use('/api', csrfProtectionMiddleware);
+
+  const httpServer = http.createServer(app);
+  const realtime = new RealtimeHub(httpServer, repo);
+
+  app.use('/api', createAuthRouter(repo, realtime, vaultKey));
+  app.use('/api', createCaseRouter(repo, realtime, vaultDir, vaultKey));
+  app.use('/api', createAdminRouter(repo, vaultKey));
+  app.use('/api', createMediaRouter(repo, mediaDir));
+  app.use('/api', createGovernanceRouter(repo, realtime));
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint không tồn tại.' });
+  });
+
+  // Error handler (sanitized JSON error, never stack trace to client)
+  app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    res.status(400).json({ error: err.message || 'Lỗi xử lý yêu cầu.' });
+  });
+
+  if (options.serveFrontend !== false) {
+    const isProd = process.env.NODE_ENV === 'production';
+    if (!isProd) {
+      const { createServer: createViteServer } = await import('vite');
+      const hmrDisabled = process.env.DISABLE_HMR === 'true' || Boolean(process.env.APPLET_ID);
+      const vite = await createViteServer({
+        server: {
+          middlewareMode: true,
+          allowedHosts: true,
+          hmr: hmrDisabled ? false : { server: httpServer, path: '/vite-hmr' },
+          ws: { server: httpServer, path: '/vite-hmr' },
+        },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distDir = path.resolve(process.cwd(), 'dist');
+      app.use(express.static(distDir));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distDir, 'index.html'));
+      });
+    }
+  }
+
+  return {
+    app,
+    httpServer,
+    repo,
+    realtime,
+    close: async () => {
+      realtime.close();
+      repo.close();
+      await new Promise<void>((resolve) => {
+        if (!httpServer.listening) {
+          resolve();
+          return;
+        }
+        httpServer.close(() => resolve());
+      });
+    },
+  };
+}
+
+const isDirectEntry =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename || '');
+
+if (isDirectEntry) {
+  const port = Number(process.env.PORT || 3000);
+  createOperationalServer()
+    .then(({ httpServer }) => {
+      httpServer.listen(port, '0.0.0.0', () => {
+        console.log(`[ThanhTraSo] Server running on http://0.0.0.0:${port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('[ThanhTraSo] Fatal startup error:', err);
+      process.exit(1);
+    });
+}

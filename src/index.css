@@ -1,0 +1,134 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+    --font-serif: "Noto Serif", Georgia, serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  html.reduce-motion,
+  html.reduce-motion * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  h1, h2, .font-editorial {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes metallic-shimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.gold-shimmer-text {
+  background: linear-gradient(
+    110deg,
+    #b68a1b 10%,
+    #f6de86 35%,
+    #d4af37 50%,
+    #f8e79f 65%,
+    #a87c14 90%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: metallic-shimmer 7s linear infinite;
+}
+
+@keyframes dongson-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dongson-counter-rotate {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes exhibition-ambient-pulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes intro-line-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.dongson-slow-spin {
+  animation: dongson-rotate 140s linear infinite;
+  will-change: transform;
+}
+
+.dongson-slow-counter-spin {
+  animation: dongson-counter-rotate 200s linear infinite;
+  will-change: transform;
+}
+
+.exhibition-glow-pulse {
+  animation: exhibition-ambient-pulse 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.intro-progress-fill {
+  transform-origin: left center;
+  animation: intro-line-progress 3s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dongson-slow-spin,
+  .dongson-slow-counter-spin,
+  .exhibition-glow-pulse,
+  .gold-shimmer-text {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
