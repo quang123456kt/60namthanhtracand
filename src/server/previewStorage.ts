@@ -1,5 +1,6 @@
 import { get, put, head, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { isPublicExhibit } from './contestMode.ts';
 import { dirname, join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { encryptBufferForVault, decryptBufferFromVault } from './security.ts';
@@ -58,7 +59,8 @@ export function createBlobStorage(pathname: string): PreviewStorage {
   };
 }
 
-export const blobStorage = createBlobStorage(archivePath);
+export const exhibitPath = 'thanhtra-exhibit/v1/contest.enc';
+export const blobStorage = createBlobStorage(isPublicExhibit() ? exhibitPath : archivePath);
 
 export function restorePreview(dir: string, bytes: Buffer, key: Buffer) {
   const packed = decryptBufferFromVault(bytes.subarray(28), bytes.subarray(0,12).toString('hex'),

@@ -93,3 +93,59 @@ test('No credentials in production or unconfigured previews',async()=>{
     process.env.INITIAL_ADMIN_PASSWORD=password;
   }
 });
+
+test('The exhibit copies only the active owner and keeps the preview private', async()=>{
+  const {generateKeyPairSync}=await import('node:crypto');
+  const {sealOwner,openExhibit}=await import('../scripts/exhibit-owner.mjs');
+  const {privateKey,publicKey}=generateKeyPairSync('rsa',{
+    modulusLength:2048,
+    publicKeyEncoding:{type:'spki',format:'der'},privateKeyEncoding:{type:'pkcs8',format:'der'}
+  });
+  const source=makeFixture(), target=makeFixture(), sealed=makeFixture();
+  const login=await source.call('auth/staff-login',owner);
+  const old=login.headers.get('set-cookie').split(';')[0];
+  const current='New7-'+randomUUID();
+  await source.call('auth/change-password',{currentPassword:password,newPassword:current},old);
+  await source.call('auth/register',{username:'demo009',fullName:'Test',email:'mock@example.invalid',password},null,201);
+  const previous=(await source.call('auth/staff-login',{...owner,password:current})).headers.get('set-cookie').split(';')[0];
+  const key=Buffer.from(process.env.TT_DEMO_KEY,'hex'), publicKeyBytes=randomBytes(32);
+  const archive=await source.storage.load();
+  const rev=randomUUID();
+  await sealed.storage.save(sealOwner(archive.bytes,key,publicKey.toString('base64'),rev));
+  const open=commit=>openExhibit(target.storage,sealed.storage,publicKeyBytes,privateKey.toString('base64'),commit);
+  await assert.rejects(open('another-revision'));
+  assert.equal(await target.storage.load(),null);
+  process.env.VERCEL_ENV='production';
+  process.env.TT_PUBLIC_DEMO_KEY=publicKeyBytes.toString('hex');
+  try {
+    await target.call('auth/bootstrap-status',null,null,503);
+    delete process.env.INITIAL_ADMIN_PASSWORD;
+    delete process.env.TT_DEMO_KEY;
+    await target.call('auth/bootstrap-status',null,null,503);
+    assert.equal(await open(rev),true);
+    assert.equal(await open(rev),false);
+    assert.equal((await (await target.call('auth/me',null,previous)).json()).authenticated,false);
+    const state=await (await target.call('system/status')).json();
+    assert.equal(state.appEnv,'STAGING');
+    assert.equal(state.contestPreview,true);
+    assert.equal(state.hasAdmin,true);
+    assert.equal(state.settings.maxFileSizeMb,3);
+    assert.equal((await (await target.call('auth/bootstrap-status')).json()).webSetupEnabled,false);
+    await target.call('admin/users',null,null,401);
+    await target.call('admin/restore/',{},null,403);
+    await target.call('auth/register',{username:'testAdmin',roleCode:'QUAN_TRI_VIEN'},null,403);
+    const session=(await target.call('auth/staff-login',{...owner,password:current})).headers.get('set-cookie').split(';')[0];
+    const users=await (await target.call('admin/users',null,session)).json();
+    assert.deepEqual(users.users.map(x=>x.username),['doquang']);
+    const reg=await target.call('auth/register',{username:'guest1',fullName:'Test',email:'guest@example.invalid',password},null,201);
+    await target.call('admin/users',null,reg.headers.get('set-cookie').split(';')[0],403);
+    await target.call('auth/change-password',{currentPassword:current,newPassword:'Test9-'+randomUUID()},session);
+    assert.equal((await (await target.call('auth/me',null,session)).json()).authenticated,false);
+    assert.equal((await source.storage.load()).etag,archive.etag);
+  } finally {
+    process.env.INITIAL_ADMIN_PASSWORD=password;
+    process.env.TT_DEMO_KEY=key.toString('hex');
+    delete process.env.TT_PUBLIC_DEMO_KEY;
+    process.env.VERCEL_ENV='preview';
+  }
+});

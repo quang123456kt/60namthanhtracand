@@ -6,9 +6,20 @@ import { createBlobStorage, ConcurrentEdit, runPreview } from '../build/preview.
 
 const pathname = 'thanhtra-preview/checks/' + randomUUID() + '.enc';
 const storage = createBlobStorage(pathname);
-process.env.TT_DEMO_KEY = randomBytes(32).toString('hex');
+const password = 'Test8-' + randomUUID();
+const exhibit = process.env.VERCEL_ENV === 'production';
+if (exhibit) {
+  const {freshExhibit} = await import('./exhibit-owner.mjs');
+  const {hashPassword} = await import('../src/server/security.ts');
+  const key = randomBytes(32);
+  process.env.TT_PUBLIC_DEMO_KEY = key.toString('hex');
+  await storage.save(freshExhibit(hashPassword(password),key));
+} else {
+  process.env.TT_DEMO_KEY = randomBytes(32).toString('hex');
+  process.env.INITIAL_ADMIN_PASSWORD = password;
+}
 process.env.SESSION_SECRET = randomUUID();
-process.env.INITIAL_ADMIN_PASSWORD = 'Test8-' + randomUUID();
+
 
 async function call(path, payload, cookie) {
   const headers = { 'content-type':'application/json','x-requested-with':'ThanhTraSo-Client' };
@@ -21,7 +32,7 @@ async function call(path, payload, cookie) {
   return res;
 }
 
-let created = false;
+let created = exhibit;
 try {
   await call('auth/bootstrap-status');
   created = true;
@@ -30,7 +41,7 @@ try {
   await download?.stream?.cancel();
   console.info('[Preview check] download and metadata ETags match:',meta.etag === download?.blob.etag);
   const login = await call('auth/staff-login', {
-    identifier:'doquang', password:process.env.INITIAL_ADMIN_PASSWORD
+    identifier:'doquang', password
   });
   const cookie = login.headers.get('set-cookie')?.split(';')[0];
   const me = async () => (await call('auth/me', undefined, cookie)).json();

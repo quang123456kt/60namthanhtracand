@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import inject, { type Response as InjectedResponse } from 'light-my-request';
+import { isPublicExhibit } from './contestMode.ts';
 import { createOperationalServer } from '../../server.ts';
 import {
   ConcurrentEdit, PreviewFull, packPreview, restorePreview, type PreviewStorage
@@ -27,14 +28,15 @@ function getPath(input: URL) {
 }
 
 export async function runPreview(request: Request, storage: PreviewStorage) {
-  const rawKey = process.env.TT_DEMO_KEY ?? '';
-  if (process.env.VERCEL_ENV !== 'preview' || (process.env.APP_ENV || 'STAGING') !== 'STAGING' ||
+  const exhibit = isPublicExhibit();
+  const rawKey = (exhibit ? process.env.TT_PUBLIC_DEMO_KEY : process.env.TT_DEMO_KEY) || '';
+  if ((!exhibit && process.env.VERCEL_ENV !== 'preview') || (process.env.APP_ENV || 'STAGING') !== 'STAGING' ||
       !/^[a-f0-9]{64}$/i.test(rawKey) || !process.env.SESSION_SECRET || process.env.ADMIN_BOOTSTRAP_PASSCODE) {
-    return failure(503, 'Máy chủ trình diễn chỉ mở cho bản xem trước đã được cấu hình.');
+    return failure(503, 'Bản trình diễn chưa được cấu hình.');
   }
   const target = getPath(new URL(request.url));
   if (!target || !supportedMethods.includes(request.method)) return failure(404,'Không có chức năng này.');
-  if (target.split('?')[0] === '/api/admin/restore') {
+  if (/^\/api\/admin\/restore\/?$/i.test(target.split('?')[0])) {
     return failure(403, 'Không cho phép thay thế cơ sở dữ liệu của bản trình diễn.');
   }
   const body = request.body ? Buffer.from(await request.arrayBuffer()) : undefined;
@@ -54,7 +56,7 @@ export async function runPreview(request: Request, storage: PreviewStorage) {
     try {
       const before = await storage.load();
       if (before) restorePreview(dir, before.bytes, key);
-      else if (!process.env.INITIAL_ADMIN_PASSWORD) return failure(503,'Chưa khởi tạo bản trình diễn.');
+      else if (exhibit || !process.env.INITIAL_ADMIN_PASSWORD) return failure(503,'Chưa khởi tạo bản trình diễn.');
 
       const server = await createOperationalServer({
         dbPath:join(dir,'contest.db'), mediaDir:join(dir,'media'),
@@ -75,7 +77,8 @@ export async function runPreview(request: Request, storage: PreviewStorage) {
         result = await inject(server.app, {
           url:target, method:request.method as "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE", payload:body, headers:forwarded
         });
-        modified = server.repo.changeCount() !== baseline || !['GET','HEAD'].includes(request.method);
+        // Avoid re-uploading an archive for an unmodified request (e.g. a denied action).
+        modified = server.repo.changeCount() !== baseline || (result.statusCode < 400 && !['GET','HEAD'].includes(request.method));
       } finally {
         // Last SQLite connection checkpoints its WAL before the snapshot.
         await server.close();

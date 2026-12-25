@@ -960,7 +960,7 @@ export const SubmitPetitionPage: React.FC = () => {
                   Quy trình gửi phản ánh, kiến nghị trực tuyến (5 bước)
                 </h2>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  Tất cả dữ liệu và tệp đính kèm được lưu thực tế vào máy chủ với phân quyền chủ sở hữu.
+                  {appEnv === 'STAGING' ? 'Máy chủ sẽ lưu nội dung và tệp đính kèm. Chỉ dùng dữ liệu mẫu, không điền thông tin cá nhân hay gửi giấy tờ thật.' : 'Dữ liệu và tệp đính kèm được lưu trên máy chủ với phân quyền chủ sở hữu.'}
                 </p>
               </div>
               {myDrafts.length > 0 && !submittedCase && (
@@ -1500,7 +1500,7 @@ export const SubmitPetitionPage: React.FC = () => {
                     className="inline-flex items-center gap-2 rounded-xl bg-[#124734] px-6 py-3 text-sm font-bold text-white hover:bg-[#0d3527] disabled:opacity-50"
                   >
                     <CheckCircle2 className="h-4 w-4" />
-                    {busy ? 'Đang ghi nhận vào máy chủ...' : 'Gửi hồ sơ chính thức'}
+                    {busy ? 'Đang ghi nhận vào máy chủ...' : appEnv === 'STAGING' ? 'Gửi hồ sơ mô phỏng' : 'Gửi hồ sơ chính thức'}
                   </button>
                 </div>
               </div>

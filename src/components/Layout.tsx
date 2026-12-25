@@ -211,7 +211,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <div className="bg-[#5E0000] text-[#FFE9A0] px-3 py-1 text-center text-[10.5px] sm:text-[11px] font-medium tracking-wide border-b border-[#FFD700]/25">
           <span>
             {appEnv === 'STAGING'
-              ? (systemStatus?.contestPreview ? 'BẢN TRÌNH DIỄN BÀI THI · CHỈ DÙNG DỮ LIỆU GIẢ LẬP' : 'MÔI TRƯỜNG THỬ NGHIỆM (STAGING) · 28/5/1967 – 28/5/2027')
+              ? (systemStatus?.contestPreview ? 'BẢN TRÌNH DIỄN BÀI THI · CHỈ DÙNG DỮ LIỆU GIẢ LẬP · KHÔNG TIẾP NHẬN VỤ VIỆC THẬT' : 'MÔI TRƯỜNG THỬ NGHIỆM · KHÔNG GỬI THÔNG TIN THẬT')
               : 'HỆ THỐNG CHÍNH THỨC (PRODUCTION) · 28/5/1967 – 28/5/2027'}
           </span>
         </div>

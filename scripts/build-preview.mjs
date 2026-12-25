@@ -14,7 +14,12 @@ await build({
   define: { 'process.env.NODE_ENV': '"production"' }
 });
 
-// Exercise the real Blob SDK only for the configured demonstration preview.
-if (process.env.VERCEL_ENV === 'preview' && process.env.TT_DEMO_KEY && process.env.BLOB_READ_WRITE_TOKEN) {
-  await import('./check-preview-login.mjs');
+const preview = process.env.VERCEL_ENV === 'preview' && process.env.TT_DEMO_KEY;
+const exhibit = process.env.VERCEL_ENV === 'production' && process.env.TT_PUBLIC_DEMO_KEY;
+if (preview || exhibit) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) throw new Error('Missing private store.');
+  // Run fixture checks in a separate process so its credentials never affect setup.
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath,['scripts/check-preview-login.mjs'],{stdio:'inherit'});
+  await import('./prepare-exhibit.mjs');
 }

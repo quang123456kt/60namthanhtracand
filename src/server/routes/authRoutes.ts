@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import type { SqliteRepository } from '../db/sqliteRepository.ts';
 import type { RealtimeHub } from '../realtime.ts';
+import { isContestDemo } from '../contestMode.ts';
 import { OWNER_USERNAME } from '../initialAdmin.ts';
 import {
   clearSessionCookie,
@@ -35,12 +36,12 @@ export function createAuthRouter(
     const settings = repo.getSettingsMap();
     res.json({
       appEnv,
-      contestPreview: Boolean(process.env.TT_DEMO_KEY && process.env.VERCEL_ENV === 'preview'),
+      contestPreview: isContestDemo(),
       hasAdmin: repo.hasAnyAdmin(),
       requiresBootstrapPasscode: Boolean(process.env.ADMIN_BOOTSTRAP_PASSCODE),
       stagingOtpEnabled: appEnv === 'STAGING' && settings.staging_otp_enabled === 'true',
       settings: {
-        maxFileSizeMb: process.env.TT_DEMO_KEY ? 3 : Number(settings.max_file_size_mb || 10),
+        maxFileSizeMb: isContestDemo() ? 3 : Number(settings.max_file_size_mb || 10),
         maxFilesPerCase: Number(settings.max_files_per_case || 5),
         allowedExtensions: (settings.allowed_extensions || 'pdf,jpg,png,docx').split(','),
         unitDisplayName: settings.unit_display_name || 'Thanh tra Công an nhân dân',
@@ -509,7 +510,7 @@ export function createAuthRouter(
     }
 
     repo.updatePassword(user.id, hashPassword(newPassword));
-    if (user.roleCode === 'QUAN_TRI_VIEN' && process.env.TT_DEMO_KEY && process.env.VERCEL_ENV === 'preview') {
+    if (user.roleCode === 'QUAN_TRI_VIEN' && isContestDemo()) {
       repo.revokeAllSessionsForUser(user.id);
       clearSessionCookie(req, res);
     }
