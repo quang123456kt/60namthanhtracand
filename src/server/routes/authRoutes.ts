@@ -35,11 +35,12 @@ export function createAuthRouter(
     const settings = repo.getSettingsMap();
     res.json({
       appEnv,
+      contestPreview: Boolean(process.env.TT_DEMO_KEY && process.env.VERCEL_ENV === 'preview'),
       hasAdmin: repo.hasAnyAdmin(),
       requiresBootstrapPasscode: Boolean(process.env.ADMIN_BOOTSTRAP_PASSCODE),
       stagingOtpEnabled: appEnv === 'STAGING' && settings.staging_otp_enabled === 'true',
       settings: {
-        maxFileSizeMb: Number(settings.max_file_size_mb || 10),
+        maxFileSizeMb: process.env.TT_DEMO_KEY ? 3 : Number(settings.max_file_size_mb || 10),
         maxFilesPerCase: Number(settings.max_files_per_case || 5),
         allowedExtensions: (settings.allowed_extensions || 'pdf,jpg,png,docx').split(','),
         unitDisplayName: settings.unit_display_name || 'Thanh tra Công an nhân dân',
@@ -508,6 +509,10 @@ export function createAuthRouter(
     }
 
     repo.updatePassword(user.id, hashPassword(newPassword));
+    if (user.roleCode === 'QUAN_TRI_VIEN' && process.env.TT_DEMO_KEY && process.env.VERCEL_ENV === 'preview') {
+      repo.revokeAllSessionsForUser(user.id);
+      clearSessionCookie(req, res);
+    }
     repo.addAuditLog({
       actorUserId: user.id,
       actorRole: user.roleCode,

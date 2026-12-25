@@ -99,6 +99,10 @@ export class SqliteRepository {
     return db;
   }
 
+  public changeCount(): number {
+    return (this.db.prepare('SELECT total_changes() AS n').get() as { n: number }).n;
+  }
+
   public close(): void {
     try {
       this.db.close();

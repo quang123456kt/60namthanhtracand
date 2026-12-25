@@ -211,7 +211,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <div className="bg-[#5E0000] text-[#FFE9A0] px-3 py-1 text-center text-[10.5px] sm:text-[11px] font-medium tracking-wide border-b border-[#FFD700]/25">
           <span>
             {appEnv === 'STAGING'
-              ? 'MÔI TRƯỜNG THỬ NGHIỆM (STAGING) · 28/5/1967 – 28/5/2027'
+              ? (systemStatus?.contestPreview ? 'BẢN TRÌNH DIỄN BÀI THI · CHỈ DÙNG DỮ LIỆU GIẢ LẬP' : 'MÔI TRƯỜNG THỬ NGHIỆM (STAGING) · 28/5/1967 – 28/5/2027')
               : 'HỆ THỐNG CHÍNH THỨC (PRODUCTION) · 28/5/1967 – 28/5/2027'}
           </span>
         </div>
@@ -662,7 +662,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </p>
               <p className="text-xs sm:text-sm text-stone-400">
                 {appEnv === 'STAGING'
-                  ? 'Đang vận hành ở môi trường thử nghiệm (STAGING) với máy chủ và cơ sở dữ liệu thực tế để đánh giá, kiểm thử nghiệp vụ trước khi phê duyệt đưa vào vận hành chính thức.'
+                  ? (systemStatus?.contestPreview ? 'Bản trình diễn không tiếp nhận vụ việc thật. Chỉ nhập thông tin giả lập và dùng tệp mẫu tối đa 3 MB.' : 'Đang vận hành ở môi trường thử nghiệm (STAGING) với máy chủ và cơ sở dữ liệu thực tế để đánh giá, kiểm thử nghiệp vụ trước khi phê duyệt đưa vào vận hành chính thức.')
                   : 'Hệ thống đang vận hành chính thức theo phân quyền và cấu hình đơn vị.'}
               </p>
             </div>

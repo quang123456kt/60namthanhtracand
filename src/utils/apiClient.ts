@@ -25,6 +25,7 @@ import type {
 } from '../server/types';
 
 export interface SystemStatusPayload {
+  contestPreview?: boolean;
   appEnv: AppEnvMode;
   hasAdmin: boolean;
   requiresBootstrapPasscode: boolean;

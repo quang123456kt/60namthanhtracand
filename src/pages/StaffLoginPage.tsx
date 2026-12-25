@@ -155,6 +155,11 @@ export const StaffLoginPage: React.FC = () => {
           </div>
         )}
 
+        {systemStatus?.contestPreview && new URLSearchParams(window.location.search).get('changed') === '1' && (
+          <p role="status" className="rounded-xl bg-emerald-50 p-4 text-emerald-900">
+            Đã đổi mật khẩu. Vui lòng đăng nhập lại bằng mật khẩu mới.
+          </p>
+        )}
         {apiStatusError && (
           <div
             role="alert"
