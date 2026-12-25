@@ -65,6 +65,8 @@ test('NĐ 273/2025/NĐ-CP & 14 tình huống kiểm thử đầy đủ', async (
   const tmp = makeTempDb();
   const prevNodeEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = 'test';
+  delete process.env.INITIAL_ADMIN_PASSWORD;
+  process.env.ADMIN_BOOTSTRAP_PASSCODE = crypto.randomUUID();
   const ctx = await createOperationalServer({
     dbPath: tmp.dbPath,
     vaultDir: tmp.vaultDir,
@@ -86,6 +88,7 @@ test('NĐ 273/2025/NĐ-CP & 14 tình huống kiểm thử đầy đủ', async (
   const adminBoot = await apiJson(baseUrl, '/api/auth/bootstrap-admin', {
     method: 'POST',
     body: {
+      bootstrapPasscode: process.env.ADMIN_BOOTSTRAP_PASSCODE,
       username: 'admin_test',
       fullName: 'Quản trị kỹ thuật kiểm thử',
       password: 'TestPassword123!',

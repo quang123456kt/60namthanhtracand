@@ -117,20 +117,20 @@ test('bootstrapInitialAdminOnce refuses to escalate existing doquang citizen acc
 test('CLI bootstrap-admin creates doquang securely, hides password, locks on repeat, and rejects --password', async () => {
   const dir = makeTempDir('tts-boot-cli-');
   const dbPath = path.join(dir, 'cli.db');
-  const tsxBin = path.resolve('node_modules/.bin/tsx');
+  const nodeBin = process.execPath;
   const scriptPath = path.resolve('src/server/scripts/bootstrapAdmin.ts');
   const secretPw = 'SecretOwner-2027!';
 
   try {
     // Reject plaintext --password CLI arg
     await assert.rejects(
-      execFileAsync(tsxBin, [scriptPath, '--password', secretPw], {
+      execFileAsync(nodeBin, ['--import', 'tsx', scriptPath, '--password', secretPw], {
         env: { ...process.env, SQLITE_DB_PATH: dbPath },
       })
     );
 
     // Succeed once with INITIAL_ADMIN_PASSWORD and never echo the password
-    const run1 = await execFileAsync(tsxBin, [scriptPath], {
+    const run1 = await execFileAsync(nodeBin, ['--import', 'tsx', scriptPath], {
       env: { ...process.env, SQLITE_DB_PATH: dbPath, INITIAL_ADMIN_PASSWORD: secretPw },
     });
     assert.match(run1.stdout, /doquang/);
@@ -141,7 +141,7 @@ test('CLI bootstrap-admin creates doquang securely, hides password, locks on rep
 
     // Refuse second run without overwriting
     await assert.rejects(
-      execFileAsync(tsxBin, [scriptPath], {
+      execFileAsync(nodeBin, ['--import', 'tsx', scriptPath], {
         env: { ...process.env, SQLITE_DB_PATH: dbPath, INITIAL_ADMIN_PASSWORD: 'AnotherPassword-99!' },
       })
     );

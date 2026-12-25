@@ -9,6 +9,7 @@ export const StaffLoginPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [initialized, setInitialized] = useState<boolean | null>(null);
+  const [webSetupEnabled, setWebSetupEnabled] = useState(false);
   const [requiresPasscode, setRequiresPasscode] = useState(false);
   const [apiStatusError, setApiStatusError] = useState('');
 
@@ -38,21 +39,26 @@ export const StaffLoginPage: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
+    let active = true;
     apiClient
       .getBootstrapStatus()
       .then((res) => {
+        if (!active) return;
+        if (typeof res?.initialized !== 'boolean') throw new Error('invalid-status');
         setInitialized(res.initialized);
-        setRequiresPasscode(res.requiresBootstrapPasscode);
+        setRequiresPasscode(Boolean(res.requiresBootstrapPasscode));
+        setWebSetupEnabled(res.webSetupEnabled === true && res.requiresBootstrapPasscode === true);
         setApiStatusError('');
       })
       .catch((err) => {
-        setInitialized(true);
+        if (!active) return;
         setApiStatusError(
-          err instanceof ApiError
-            ? err.message
-            : 'Không thể kết nối máy chủ xác thực (/api/auth/bootstrap-status).'
+          err instanceof ApiError && err.status === 404
+            ? 'Trang chưa kết nối đúng địa chỉ máy chủ đăng nhập. Vui lòng kiểm tra kết nối API trước khi nhập mật khẩu.'
+            : 'Chưa kiểm tra được tài khoản. Hãy thử kết nối lại sau ít phút.'
         );
       });
+    return () => { active = false; };
   }, []);
 
   const handleBootstrapAdmin = async (e: React.FormEvent) => {
@@ -156,12 +162,23 @@ export const StaffLoginPage: React.FC = () => {
           >
             <p className="font-bold">Chưa kết nối được máy chủ nghiệp vụ</p>
             <p>{apiStatusError}</p>
+            <button type="button" className="font-semibold underline" onClick={() => window.location.reload()}>
+              Thử kết nối lại
+            </button>
           </div>
         )}
 
-        {initialized === null ? (
+        {apiStatusError ? null : initialized === null ? (
           <div className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-6 text-sm text-stone-500">
             Đang kiểm tra trạng thái khởi tạo hệ thống...
+          </div>
+        ) : initialized === false && !webSetupEnabled ? (
+          <div role="status" className="rounded-2xl border border-amber-400 bg-amber-50 p-5 text-sm text-amber-900">
+            <p className="font-bold">Máy chủ chưa có tài khoản quản trị.</p>
+            <p>Người vận hành cần hoàn tất thiết lập trên máy chủ. Bạn chưa cần nhập mật khẩu ở đây.</p>
+            <button type="button" className="mt-3 font-semibold underline" onClick={() => window.location.reload()}>
+              Kiểm tra lại
+            </button>
           </div>
         ) : initialized === false ? (
           <form
