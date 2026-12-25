@@ -102,13 +102,24 @@ Hệ thống thực thi phân quyền tại **cả lớp API backend lẫn giao 
 
 ---
 
-## 6. Cơ chế Khởi tạo Quản trị viên Lần đầu (Zero Hardcoded Passwords)
+## 6. Đăng nhập quản trị lần đầu
 
-- Mã nguồn **không chứa bất kỳ tài khoản quản trị hay mật khẩu mặc định nào**.
-- Khi cơ sở dữ liệu chưa có tài khoản `QUAN_TRI_VIEN`, trang `/can-bo/dang-nhap` tự động mở biểu mẫu **Thiết lập Quản trị viên hệ thống lần đầu** (`POST /api/auth/bootstrap-admin`).
-- Hệ thống có thể yêu cầu thêm biến môi trường `ADMIN_BOOTSTRAP_PASSCODE` nếu quản trị máy chủ thiết lập trước khi mở cổng.
-- Ngay sau khi tạo Quản trị viên đầu tiên và cấp khóa bí mật MFA (QR Code `otpauth://` + Base32 Secret hiển thị **một lần duy nhất**), API `bootstrap-admin` tự khóa vĩnh viễn (`HTTP 409 Conflict` cho mọi lần gọi tiếp theo).
-- Trong môi trường `STAGING`, Quản trị viên có thể tạo nhanh 3 tài khoản cán bộ thử nghiệm (`cb_tiepnhan`, `cb_xuly`, `lanhdao_tt`) bằng **mật khẩu do chính Quản trị viên tự nhập tại giao diện**, hệ thống sinh khóa TOTP riêng cho từng tài khoản.
+### Dùng thử riêng trên GitHub Codespaces
+
+1. Trong nhánh có tệp `.devcontainer/devcontainer.json`, chọn **Code → Codespaces → New with options**.
+2. Điền **INITIAL_ADMIN_PASSWORD** bằng mật khẩu mới chỉ dùng cho bản thử. Dùng ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số. Chọn **Create codespace**.
+3. Khi bản dựng hoàn tất, mở **Ports → Thanh tra số (3000)** nếu trang chưa tự mở. Giữ chế độ **Private**. Chọn **Cán bộ** và đăng nhập bằng `doquang` cùng mật khẩu vừa đặt.
+
+Chỉ dùng dữ liệu giả lập. Mỗi Codespace có cơ sở dữ liệu riêng. Muốn xem lại dữ liệu, hãy mở đúng Codespace cũ. Dừng Codespace sau khi dùng. Xóa Codespace sẽ xóa cả dữ liệu của bản thử đó. Có thể gỡ bí mật khởi tạo trong cài đặt Codespaces sau lần đăng nhập thành công.
+
+### Vận hành máy chủ cho trang web
+
+- Dùng Node.js 24, cài thư viện theo `bun.lock` và chạy `bun run build`. Gắn ổ lưu trữ lâu dài vào thư mục `data/` cho SQLite và tệp tải lên. Dùng một máy chủ cho cơ sở dữ liệu này.
+- Trên máy chủ, đặt riêng `INITIAL_ADMIN_PASSWORD` rồi chạy `NODE_ENV=production APP_ENV=STAGING node server.ts`. Máy chủ tạo `doquang` thuộc Học viện Cảnh sát nhân dân khi chưa có quản trị viên và tên đăng nhập còn trống. Nếu đã có tài khoản trùng tên, kiểm tra tài khoản đó trước. Hệ thống giữ nguyên mật khẩu và quyền của mọi tài khoản hiện có.
+- Mở `/can-bo/dang-nhap` qua HTTPS để đăng nhập. Sau khi kiểm tra thành công, gỡ `INITIAL_ADMIN_PASSWORD` rồi khởi động lại, giữ nguyên ổ lưu dữ liệu. Không đặt mật khẩu trong mã nguồn, biến `VITE_*`, nhật ký hoặc đối số dòng lệnh.
+- Nếu chỉ triển khai giao diện trên Vercel, hãy trỏ `VITE_API_BASE_URL` tới địa chỉ HTTPS của máy chủ trên (không thêm `/api`), thêm đúng địa chỉ giao diện vào `ALLOWED_ORIGINS` của máy chủ và dựng lại giao diện. Kiểm tra `/api/auth/bootstrap-status` trên máy chủ trả về JSON có `initialized` bằng `true`. Lỗi 404 khi gọi API cần kiểm tra đường dẫn và dịch vụ trước khi thử mật khẩu.
+- Chỉ khi cần thiết lập thủ công qua web, gỡ `INITIAL_ADMIN_PASSWORD` và đặt mã bí mật riêng `ADMIN_BOOTSTRAP_PASSCODE` trên máy chủ. Mã này cũng cho phép khôi phục quản trị viên. Gỡ mã sau khi hoàn tất. Khi đã có quản trị viên, hệ thống từ chối tạo tài khoản đầu tiên lần nữa.
+- Kiểm tra tự động với `node --import tsx --test src/server/*.test.ts src/utils/*.test.ts tests/*.test.mjs`.
 
 ---
 
@@ -176,7 +187,8 @@ Sao chép `.env.example` thành `.env` khi chạy máy chủ riêng và điều 
 - `APP_ENV="STAGING"` (`STAGING` hoặc `PRODUCTION`)
 - `APP_URL="http://localhost:3000"`
 - `SESSION_SECRET`, `VAULT_MASTER_KEY` (bắt buộc trong `PRODUCTION`)
-- `ADMIN_BOOTSTRAP_PASSCODE` (tùy chọn mã khóa tạo Admin đầu tiên)
+- `INITIAL_ADMIN_PASSWORD` (khởi tạo tự động một lần trên máy chủ)
+- `ADMIN_BOOTSTRAP_PASSCODE` (tùy chọn để thiết lập thủ công hoặc khôi phục trên web)
 - `PRODUCTION_APPROVAL_CODE`, `ALLOWED_ORIGINS` (cho `PRODUCTION`)
 - `DB_DRIVER="sqlite"`, `SQLITE_DB_PATH`, `VAULT_STORAGE_DIR`, `BACKUP_STORAGE_DIR`
 

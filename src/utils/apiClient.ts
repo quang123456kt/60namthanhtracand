@@ -300,7 +300,7 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
 export const apiClient = {
   getSystemStatus: () => apiRequest<SystemStatusPayload>('/api/system/status'),
   getBootstrapStatus: () =>
-    apiRequest<{ initialized: boolean; appEnv: AppEnvMode; requiresBootstrapPasscode: boolean }>(
+    apiRequest<{ initialized: boolean; webSetupEnabled?: boolean; appEnv: AppEnvMode; requiresBootstrapPasscode: boolean }>(
       '/api/auth/bootstrap-status'
     ),
   bootstrapAdmin: async (body: {

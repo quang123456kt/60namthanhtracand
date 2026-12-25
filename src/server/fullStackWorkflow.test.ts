@@ -10,7 +10,8 @@ import WebSocket from 'ws';
 process.env.APP_ENV = 'STAGING';
 process.env.SESSION_SECRET = 'test-session-secret-0123456789abcdef0123456789abcdef';
 process.env.FILE_ENCRYPTION_KEY = '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
-delete process.env.ADMIN_BOOTSTRAP_PASSCODE;
+delete process.env.INITIAL_ADMIN_PASSWORD;
+process.env.ADMIN_BOOTSTRAP_PASSCODE = crypto.randomUUID();
 
 import { createOperationalServer } from '../../server';
 
@@ -104,6 +105,7 @@ test('Full-stack operational workflow: TEST 01 through TEST 16', async (t) => {
     }>(getBaseUrl(), '/api/auth/bootstrap-admin', {
       method: 'POST',
       body: {
+        bootstrapPasscode: process.env.ADMIN_BOOTSTRAP_PASSCODE,
         username: 'quantri_cand',
         fullName: 'Quản trị viên Khởi tạo',
         email: 'admin@cand.local',

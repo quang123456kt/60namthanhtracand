@@ -1,0 +1,19 @@
+{
+  "name": "Thanh tra số · Thử đăng nhập",
+  "image": "node:24-bookworm",
+  "remoteUser": "node",
+  "secrets": {
+    "INITIAL_ADMIN_PASSWORD": {
+      "description": "Đặt mật khẩu MỚI chỉ dùng cho bản thử doquang. Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số."
+    }
+  },
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Thanh tra số",
+      "onAutoForward": "openBrowser",
+      "protocol": "http"
+    }
+  }
+}
