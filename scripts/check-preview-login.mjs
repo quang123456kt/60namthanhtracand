@@ -32,6 +32,12 @@ async function call(path, payload, cookie) {
   return res;
 }
 
+const staged = new Set();
+const write = storage.files.write;
+storage.files.write = async (id,bytes) => {
+  await write(id,bytes);
+  staged.add(id);
+};
 let created = exhibit;
 try {
   await call('auth/bootstrap-status');
@@ -52,9 +58,20 @@ try {
   } catch (err) {
     if (!(err instanceof ConcurrentEdit)) throw err;
   }
+  const form = new FormData();
+  const sample = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+  form.append('image', new Blob([sample],{type:'image/png'}), 'check.png');
+  const uploaded = await runPreview(new Request('https://example.invalid/api/media/upload',{
+    method:'POST',headers:{cookie,'x-requested-with':'ThanhTraSo-Client'},body:form
+  }),storage);
+  if (uploaded.status!==201 || staged.size!==1) throw new Error('File save check failed: '+uploaded.status);
+  const image = await runPreview(new Request('https://example.invalid'+(await uploaded.json()).url),storage);
+  if (image.status!==200 || !Buffer.from(await image.arrayBuffer()).equals(sample)) throw new Error('File read check failed');
+  console.info('[Capacity] Private file write/read verified with synthetic image.');
   await call('auth/logout',{},cookie);
   if ((await me()).authenticated) throw new Error('Logout did not persist');
   console.info('[Preview check] login, session, conditional write and logout passed');
 } finally {
   if (created) await del(pathname);
+  await storage.files.remove([...staged]);
 }

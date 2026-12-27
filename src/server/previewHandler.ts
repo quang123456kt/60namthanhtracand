@@ -5,7 +5,7 @@ import inject, { type Response as InjectedResponse } from 'light-my-request';
 import { isPublicExhibit } from './contestMode.ts';
 import { createOperationalServer } from '../../server.ts';
 import {
-  ConcurrentEdit, PreviewFull, packPreview, restorePreview, type PreviewStorage
+  ConcurrentEdit, PreviewFull, PreviewFiles, restorePreview, type PreviewStorage
 } from './previewStorage.ts';
 
 export { blobStorage, createBlobStorage, ConcurrentEdit } from './previewStorage.ts';
@@ -55,10 +55,11 @@ export async function runPreview(request: Request, storage: PreviewStorage) {
     const dir = mkdtempSync(join(tmpdir(), 'tt-preview-'));
     try {
       const before = await storage.load();
-      if (before) restorePreview(dir, before.bytes, key);
-      else if (exhibit || !process.env.INITIAL_ADMIN_PASSWORD) return failure(503,'Chưa khởi tạo bản trình diễn.');
+      if (!before && (exhibit || !process.env.INITIAL_ADMIN_PASSWORD)) return failure(503,'Chưa khởi tạo bản trình diễn.');
 
+      const files = new PreviewFiles(storage,key,before ? restorePreview(dir,before.bytes,key) : {});
       const server = await createOperationalServer({
+        files,
         dbPath:join(dir,'contest.db'), mediaDir:join(dir,'media'),
         vaultDir:join(dir,'vault'), serveFrontend:false
       });
@@ -85,7 +86,10 @@ export async function runPreview(request: Request, storage: PreviewStorage) {
       }
       // Nothing reaches the client (including cookies) until the update has
       // been committed. Retry only a rejected version, never an ambiguous write.
-      if (!before || modified) await storage.save(packPreview(dir,key), before?.etag);
+      if (!before || modified) {
+        const sessionWrite = /^\/api\/auth\/(?:staff-login|login|logout|change-password)\/?$/i.test(target.split('?')[0]);
+        await files.commit(dir,before?.etag,sessionWrite);
+      }
       const reply = new Headers(headers);
       for (const name of ['content-type','content-disposition','set-cookie','x-backup-sha256','x-content-type-options']) {
         const values = result.headers[name];
@@ -98,7 +102,7 @@ export async function runPreview(request: Request, storage: PreviewStorage) {
         if (attempt < 2) await new Promise(resolve => setTimeout(resolve, (attempt+1)*60 + Math.random()*60));
         continue;
       }
-      if (error instanceof PreviewFull) return failure(413,'Bản thử đã đầy. Thay đổi chưa được lưu.');
+      if (error instanceof PreviewFull) return failure(413,error.message);
       console.error('[ThanhTraSo] preview', error instanceof Error ? error.name : 'UnknownError');
       return failure(503,'Chưa thể đọc hoặc lưu bản thử. Vui lòng kiểm tra lại trước khi gửi tiếp.');
     } finally {

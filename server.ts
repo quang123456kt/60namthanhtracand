@@ -13,7 +13,10 @@ import { createAdminRouter } from './src/server/routes/adminRoutes.ts';
 import { createMediaRouter } from './src/server/routes/mediaRoutes.ts';
 import { createGovernanceRouter } from './src/server/routes/governanceRoutes.ts';
 
+import type { PreviewFiles } from './src/server/previewStorage.ts';
+
 export interface AppServerOptions {
+  files?: PreviewFiles;
   dbPath?: string;
   vaultDir?: string;
   mediaDir?: string;
@@ -96,9 +99,9 @@ export async function createOperationalServer(options: AppServerOptions = {}) {
   const realtime = new RealtimeHub(httpServer, repo);
 
   app.use('/api', createAuthRouter(repo, realtime, vaultKey));
-  app.use('/api', createCaseRouter(repo, realtime, vaultDir, vaultKey));
+  app.use('/api', createCaseRouter(repo, realtime, vaultDir, vaultKey, options.files));
   app.use('/api', createAdminRouter(repo, vaultKey));
-  app.use('/api', createMediaRouter(repo, mediaDir));
+  app.use('/api', createMediaRouter(repo, mediaDir, options.files));
   app.use('/api', createGovernanceRouter(repo, realtime));
 
   app.use('/api', (_req, res) => {

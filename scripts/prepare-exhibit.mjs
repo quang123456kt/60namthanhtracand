@@ -39,6 +39,8 @@ if (prepare || publish) {
     }
   }
   if (publish) {
+    const {verifyCapacity} = await import('./check-exhibit-capacity.mjs');
+    await verifyCapacity(live,Buffer.from(process.env.TT_PUBLIC_DEMO_KEY,'hex'));
     const {runPreview} = await import('../build/preview.mjs');
     const probe = async p => runPreview(new Request('https://example.invalid/api/'+p),blobStorage);
     const state = await (await probe('system/status')).json();
