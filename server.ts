@@ -2,6 +2,7 @@ import 'dotenv/config';
 import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
+import { initializeOwner } from './src/server/initialAdmin.ts';
 import { SqliteRepository } from './src/server/db/sqliteRepository.ts';
 import { csrfProtectionMiddleware } from './src/server/httpContext.ts';
 import { RealtimeHub } from './src/server/realtime.ts';
@@ -12,7 +13,10 @@ import { createAdminRouter } from './src/server/routes/adminRoutes.ts';
 import { createMediaRouter } from './src/server/routes/mediaRoutes.ts';
 import { createGovernanceRouter } from './src/server/routes/governanceRoutes.ts';
 
+import type { PreviewFiles } from './src/server/previewStorage.ts';
+
 export interface AppServerOptions {
+  files?: PreviewFiles;
   dbPath?: string;
   vaultDir?: string;
   mediaDir?: string;
@@ -37,6 +41,19 @@ export async function createOperationalServer(options: AppServerOptions = {}) {
   ensureVaultDirectory(mediaDir);
   const { vaultKey } = resolveSecurityKeys();
   const repo = new SqliteRepository(dbPath);
+
+  // Finish setup before opening a port, on the same persistent database used for login.
+  try {
+    const state = initializeOwner(repo);
+    if (state === 'name-conflict') {
+      console.warn('[ThanhTraSo] Tên doquang đã được sử dụng. Giữ nguyên tài khoản và quyền hiện tại.');
+    } else if (state === 'created') {
+      console.info('[ThanhTraSo] Đã tạo quản trị viên. Có thể gỡ INITIAL_ADMIN_PASSWORD.');
+    }
+  } catch (error) {
+    repo.close();
+    throw error;
+  }
 
   const app = express();
   app.set('trust proxy', 1);
@@ -82,9 +99,9 @@ export async function createOperationalServer(options: AppServerOptions = {}) {
   const realtime = new RealtimeHub(httpServer, repo);
 
   app.use('/api', createAuthRouter(repo, realtime, vaultKey));
-  app.use('/api', createCaseRouter(repo, realtime, vaultDir, vaultKey));
+  app.use('/api', createCaseRouter(repo, realtime, vaultDir, vaultKey, options.files));
   app.use('/api', createAdminRouter(repo, vaultKey));
-  app.use('/api', createMediaRouter(repo, mediaDir));
+  app.use('/api', createMediaRouter(repo, mediaDir, options.files));
   app.use('/api', createGovernanceRouter(repo, realtime));
 
   app.use('/api', (_req, res) => {
@@ -146,8 +163,9 @@ if (isDirectEntry) {
   const port = Number(process.env.PORT || 3000);
   createOperationalServer()
     .then(({ httpServer }) => {
-      httpServer.listen(port, '0.0.0.0', () => {
-        console.log(`[ThanhTraSo] Server running on http://0.0.0.0:${port}`);
+      const host = process.env.LISTEN_HOST || '0.0.0.0';
+      httpServer.listen(port, host, () => {
+        console.log(`[ThanhTraSo] Server running on http://${host}:${port}`);
       });
     })
     .catch((err) => {

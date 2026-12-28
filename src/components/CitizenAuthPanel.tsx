@@ -14,7 +14,7 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
   subtitle = 'Tài khoản công dân bảo mật hồ sơ riêng tư, theo dõi tiến độ trực tuyến và trao đổi hai chiều với cơ quan Thanh tra.',
   onSuccess,
 }) => {
-  const { setUserDirect } = useAuth();
+  const { setUserDirect, systemStatus } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
 
   const [identifier, setIdentifier] = useState('');
@@ -108,6 +108,13 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
           </button>
         </div>
       </div>
+
+      {(systemStatus?.appEnv ?? 'STAGING') === 'STAGING' && (
+        <p role="note" className="mt-4 rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
+          <strong>Bản trình diễn bài thi.</strong> Hãy dùng tên và thông tin liên hệ giả lập, ví dụ
+          {' '}<strong>khach01@example.com</strong>. Không dùng mật khẩu của tài khoản khác.
+        </p>
+      )}
 
       {error && (
         <div

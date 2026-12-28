@@ -9,7 +9,8 @@ import { DatabaseSync } from 'node:sqlite';
 process.env.APP_ENV = 'STAGING';
 process.env.SESSION_SECRET = 'test-org-secret-0123456789abcdef0123456789abcdef';
 process.env.FILE_ENCRYPTION_KEY = 'aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899';
-delete process.env.ADMIN_BOOTSTRAP_PASSCODE;
+delete process.env.INITIAL_ADMIN_PASSWORD;
+process.env.ADMIN_BOOTSTRAP_PASSCODE = crypto.randomUUID();
 
 import { createOperationalServer } from '../../server';
 import {
@@ -149,6 +150,7 @@ test('Commune police org structure, team assignment, RBAC, conflict check, trans
     {
       method: 'POST',
       body: {
+        bootstrapPasscode: process.env.ADMIN_BOOTSTRAP_PASSCODE,
         username: 'admin_org',
         fullName: 'Quản trị hệ thống',
         password: pass,

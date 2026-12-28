@@ -56,6 +56,7 @@ import {
 import { ROLE_LABELS, STATUS_LABELS } from '../server/workflow';
 import { COMMUNE_WORK_TEAMS, formatStaffUnitHierarchy } from '../server/organization';
 import { OrgAndStaffPanel } from '../components/dashboard/OrgAndStaffPanel';
+import { ChangeStaffPassword } from '../components/dashboard/ChangeStaffPassword';
 import { TeamStatsPanel } from '../components/dashboard/TeamStatsPanel';
 import { MissingMediaPanel } from '../components/dashboard/MissingMediaPanel';
 import { GovernanceTraysPanel } from '../components/dashboard/GovernanceTraysPanel';
@@ -1798,6 +1799,7 @@ export const OfficerDashboardPage: React.FC = () => {
                   </dd>
                 </div>
               </dl>
+              {systemStatus?.contestPreview && user.roleCode === 'QUAN_TRI_VIEN' && <ChangeStaffPassword />}
             </div>
           )}
 

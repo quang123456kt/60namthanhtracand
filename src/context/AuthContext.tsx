@@ -121,6 +121,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    if (!systemStatus) return;
+    if (systemStatus.contestPreview) {
+      // HTTP-only demo. Refresh notifications without keeping a socket open.
+      const poll = () => { if (!document.hidden) void refreshNotifications(); };
+      const interval = window.setInterval(poll, 60000);
+      window.addEventListener('focus', poll);
+      return () => {
+        window.clearInterval(interval);
+        window.removeEventListener('focus', poll);
+      };
+    }
     const token = getClientSessionToken();
     const wsUrl = resolveWebSocketUrl(token);
     if (!wsUrl) return;
@@ -169,7 +180,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       wsRef.current?.close();
       wsRef.current = null;
     };
-  }, [user]);
+  }, [user, systemStatus, refreshNotifications]);
 
   const markNotificationRead = async (id: string | 'all') => {
     const res = await apiClient.markNotificationRead(id);

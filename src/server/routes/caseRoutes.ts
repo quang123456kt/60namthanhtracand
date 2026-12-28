@@ -1,3 +1,5 @@
+import type { PreviewFiles } from '../previewStorage.ts';
+import { isContestDemo } from '../contestMode.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,7 +68,8 @@ export function createCaseRouter(
   repo: SqliteRepository,
   realtime: RealtimeHub,
   vaultDir: string,
-  vaultKey: Buffer
+  vaultKey: Buffer,
+  files?: PreviewFiles
 ): Router {
   const router = Router();
   const upload = multer({
@@ -346,13 +349,14 @@ export function createCaseRouter(
       }
 
       const settings = repo.getSettingsMap();
-      const maxBytes = Number(settings.max_file_size_mb || 10) * 1024 * 1024;
+      const limitMb = Math.min(isContestDemo() ? 3 : 25, Number(settings.max_file_size_mb || 10));
+      const maxBytes = limitMb * 1024 * 1024;
       const maxFiles = Number(settings.max_files_per_case || 5);
       const existingAttachments = repo.listAttachmentsForCase(c.id, user.roleCode);
 
       if (req.file.size > maxBytes) {
         res.status(413).json({
-          error: `Dung lượng tệp vượt quá giới hạn cho phép (${settings.max_file_size_mb || 10} MB).`,
+          error: `Dung lượng tệp vượt quá giới hạn cho phép (${limitMb} MB).`,
         });
         return;
       }
@@ -443,60 +447,65 @@ export function createCaseRouter(
   router.get(
     '/cases/:id/attachments/:attachmentId/download',
     requireAuth(repo),
-    (req: AuthenticatedRequest, res) => {
-      const user = req.currentUser!;
-      const check = ensureCaseAccess(repo, user, req.params.id);
-      if (check.errorStatus || !check.caseRecord) {
-        res.status(check.errorStatus!).json({ error: check.error });
-        return;
-      }
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const user = req.currentUser!;
+        const check = ensureCaseAccess(repo, user, req.params.id);
+        if (check.errorStatus || !check.caseRecord) {
+          res.status(check.errorStatus!).json({ error: check.error });
+          return;
+        }
 
-      const att = repo.getAttachmentById(req.params.attachmentId);
-      if (!att || att.caseId !== check.caseRecord.id) {
-        res.status(404).json({ error: 'Không tìm thấy tệp đính kèm.' });
-        return;
-      }
+        const att = repo.getAttachmentById(req.params.attachmentId);
+        if (!att || att.caseId !== check.caseRecord.id) {
+          res.status(404).json({ error: 'Không tìm thấy tệp đính kèm.' });
+          return;
+        }
 
-      if (att.scanStatus !== 'CLEAN') {
-        res.status(403).json({
-          error: 'Tệp đang ở trạng thái cách ly (QUARANTINED) và bị chặn tải xuống để đảm bảo an toàn.',
+        if (att.scanStatus !== 'CLEAN') {
+          res.status(403).json({
+            error: 'Tệp đang ở trạng thái cách ly (QUARANTINED) và bị chặn tải xuống để đảm bảo an toàn.',
+          });
+          return;
+        }
+
+        if (user.roleCode === 'CONG_DAN' && att.ownerScope === 'OFFICER_RESPONSE' && !att.isPublicToCitizen) {
+          res.status(403).json({
+            error: 'Tài liệu dự thảo nội bộ chưa được Lãnh đạo phê duyệt phát hành cho công dân.',
+          });
+          return;
+        }
+
+        const absPath = resolveSafeVaultPath(vaultDir, att.storageRelPath);
+        const stored = await files?.read('vault/'+att.storageRelPath);
+        if (!stored && !fs.existsSync(absPath)) {
+          res.status(404).json({ error: 'Tệp lưu trữ vật lý không tồn tại.' });
+          return;
+        }
+
+        const cipherBuf = stored ?? fs.readFileSync(absPath);
+        const plainBuf = decryptBufferFromVault(cipherBuf, att.encryptionIv, att.encryptionTag, vaultKey);
+
+        repo.addAuditLog({
+          actorUserId: user.id,
+          actorRole: user.roleCode,
+          action: 'ATTACHMENT_DOWNLOADED',
+          targetType: 'case_attachments',
+          targetId: att.id,
+          ipAddress: getClientIp(req),
+          metadata: { caseId: check.caseRecord.id, filename: att.originalFilename },
         });
-        return;
+
+        res.setHeader('Content-Type', att.mimeType);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader(
+          'Content-Disposition',
+          `attachment; filename*=UTF-8''${encodeURIComponent(att.originalFilename)}`
+        );
+        res.send(plainBuf);
+      } catch {
+        res.status(503).json({ error: 'Chưa thể đọc tài liệu. Vui lòng thử lại.' });
       }
-
-      if (user.roleCode === 'CONG_DAN' && att.ownerScope === 'OFFICER_RESPONSE' && !att.isPublicToCitizen) {
-        res.status(403).json({
-          error: 'Tài liệu dự thảo nội bộ chưa được Lãnh đạo phê duyệt phát hành cho công dân.',
-        });
-        return;
-      }
-
-      const absPath = resolveSafeVaultPath(vaultDir, att.storageRelPath);
-      if (!fs.existsSync(absPath)) {
-        res.status(404).json({ error: 'Tệp lưu trữ vật lý không tồn tại.' });
-        return;
-      }
-
-      const cipherBuf = fs.readFileSync(absPath);
-      const plainBuf = decryptBufferFromVault(cipherBuf, att.encryptionIv, att.encryptionTag, vaultKey);
-
-      repo.addAuditLog({
-        actorUserId: user.id,
-        actorRole: user.roleCode,
-        action: 'ATTACHMENT_DOWNLOADED',
-        targetType: 'case_attachments',
-        targetId: att.id,
-        ipAddress: getClientIp(req),
-        metadata: { caseId: check.caseRecord.id, filename: att.originalFilename },
-      });
-
-      res.setHeader('Content-Type', att.mimeType);
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader(
-        'Content-Disposition',
-        `attachment; filename*=UTF-8''${encodeURIComponent(att.originalFilename)}`
-      );
-      res.send(plainBuf);
     }
   );
 

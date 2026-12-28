@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import type { SqliteRepository } from '../db/sqliteRepository.ts';
 import type { RealtimeHub } from '../realtime.ts';
+import { isContestDemo } from '../contestMode.ts';
+import { OWNER_USERNAME } from '../initialAdmin.ts';
 import {
   clearSessionCookie,
   extractSessionToken,
@@ -34,11 +36,12 @@ export function createAuthRouter(
     const settings = repo.getSettingsMap();
     res.json({
       appEnv,
+      contestPreview: isContestDemo(),
       hasAdmin: repo.hasAnyAdmin(),
       requiresBootstrapPasscode: Boolean(process.env.ADMIN_BOOTSTRAP_PASSCODE),
       stagingOtpEnabled: appEnv === 'STAGING' && settings.staging_otp_enabled === 'true',
       settings: {
-        maxFileSizeMb: Number(settings.max_file_size_mb || 10),
+        maxFileSizeMb: isContestDemo() ? 3 : Number(settings.max_file_size_mb || 10),
         maxFilesPerCase: Number(settings.max_files_per_case || 5),
         allowedExtensions: (settings.allowed_extensions || 'pdf,jpg,png,docx').split(','),
         unitDisplayName: settings.unit_display_name || 'Thanh tra Công an nhân dân',
@@ -51,6 +54,7 @@ export function createAuthRouter(
   router.get('/auth/bootstrap-status', (_req, res) => {
     res.json({
       initialized: repo.hasAnyAdmin(),
+      webSetupEnabled: Boolean(process.env.ADMIN_BOOTSTRAP_PASSCODE) && !process.env.INITIAL_ADMIN_PASSWORD,
       appEnv: getAppEnvMode(),
       requiresBootstrapPasscode: Boolean(process.env.ADMIN_BOOTSTRAP_PASSCODE),
     });
@@ -65,7 +69,12 @@ export function createAuthRouter(
     }
 
     const expectedPasscode = process.env.ADMIN_BOOTSTRAP_PASSCODE;
-    if (expectedPasscode && req.body?.bootstrapPasscode !== expectedPasscode) {
+    // A fresh public deployment must not allow a visitor to claim the first account.
+    if (!expectedPasscode || process.env.INITIAL_ADMIN_PASSWORD) {
+      res.status(403).json({ error: 'Thiết lập quản trị viên trên web đang tắt. Vui lòng liên hệ người vận hành máy chủ.' });
+      return;
+    }
+    if (req.body?.bootstrapPasscode !== expectedPasscode) {
       res.status(403).json({ error: 'Mã kích hoạt khởi tạo hệ thống không chính xác.' });
       return;
     }
@@ -233,7 +242,9 @@ export function createAuthRouter(
       return;
     }
 
-    if (repo.findUserByIdentifier(username) || (email && repo.findUserByIdentifier(email))) {
+    // Reserve the operator's identifier even if registration opens before provisioning.
+    if (username.toLowerCase() === OWNER_USERNAME || email?.toLowerCase() === OWNER_USERNAME ||
+        repo.findUserByIdentifier(username) || (email && repo.findUserByIdentifier(email))) {
       res.status(409).json({ error: 'Tên đăng nhập hoặc email đã được sử dụng.' });
       return;
     }
@@ -499,6 +510,10 @@ export function createAuthRouter(
     }
 
     repo.updatePassword(user.id, hashPassword(newPassword));
+    if (user.roleCode === 'QUAN_TRI_VIEN' && isContestDemo()) {
+      repo.revokeAllSessionsForUser(user.id);
+      clearSessionCookie(req, res);
+    }
     repo.addAuditLog({
       actorUserId: user.id,
       actorRole: user.roleCode,

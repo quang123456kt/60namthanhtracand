@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { IMAGE_ASSETS } from '../../data/imageData';
+import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { apiClient, ApiError } from '../../utils/apiClient';
 import type { ImageAssetRecord, ImageVerificationStatus } from '../../types';
@@ -30,6 +31,8 @@ export const MissingMediaPanel: React.FC = () => {
     serverMediaOverrides,
   } = useApp();
 
+  const { systemStatus } = useAuth();
+  const maxImageMb = systemStatus?.contestPreview ? 3 : 10;
   const [filter, setFilter] = useState<MediaFilter>('missing');
   const [search, setSearch] = useState('');
   const [uploadingId, setUploadingId] = useState<string | null>(null);
@@ -94,8 +97,8 @@ export const MissingMediaPanel: React.FC = () => {
 
   const handleQuickUpload = async (asset: ImageAssetRecord, file: File) => {
     clearAlerts();
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMsg(`Ảnh "${file.name}" vượt quá giới hạn 10 MB.`);
+    if (file.size > maxImageMb * 1024 * 1024) {
+      setErrorMsg(`Ảnh "${file.name}" vượt quá giới hạn ${maxImageMb} MB.`);
       return;
     }
     setUploadingId(asset.id);
@@ -143,8 +146,8 @@ export const MissingMediaPanel: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     setErrorMsg('');
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMsg('Kích thước ảnh vượt quá giới hạn 10 MB.');
+    if (file.size > maxImageMb * 1024 * 1024) {
+      setErrorMsg('Vui lòng chọn ảnh tối đa ' + maxImageMb + ' MB.');
       e.target.value = '';
       return;
     }
@@ -216,7 +219,7 @@ export const MissingMediaPanel: React.FC = () => {
               Bổ sung &amp; Quản lý ảnh tư liệu còn thiếu
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-stone-600 dark:text-stone-400 max-w-2xl">
-              Mọi ảnh tải lên tại đây được lưu trữ an toàn trên máy chủ và tự động hiển thị đồng bộ trên Trang sử vàng, Bảo tàng số, Dòng thời gian, Thư viện số và Trang Tác giả. Hỗ trợ JPG, PNG, WebP, GIF (tối đa 10 MB/ảnh, không nhận SVG).
+              Mọi ảnh tải lên tại đây được lưu trữ an toàn trên máy chủ và tự động hiển thị đồng bộ trên Trang sử vàng, Bảo tàng số, Dòng thời gian, Thư viện số và Trang Tác giả. Hỗ trợ JPG, PNG, WebP, GIF (tối đa {maxImageMb} MB/ảnh, không nhận SVG).
             </p>
           </div>
           <button
@@ -546,7 +549,7 @@ export const MissingMediaPanel: React.FC = () => {
 
             <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-[#FAF7EF] dark:bg-stone-950 p-3.5 text-xs space-y-2.5">
               <p className="font-semibold text-stone-800 dark:text-stone-200">
-                Tải tệp ảnh từ máy (JPG, PNG, WebP, GIF · tối đa 10 MB) hoặc dán URL hợp lệ
+                Tải tệp ảnh từ máy (JPG, PNG, WebP, GIF · tối đa {maxImageMb} MB) hoặc dán URL hợp lệ
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <input

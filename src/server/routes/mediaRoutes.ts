@@ -1,3 +1,5 @@
+import type { PreviewFiles } from '../previewStorage.ts';
+import { isContestDemo } from '../contestMode.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,10 +33,11 @@ function sanitizeOptionalText(value: unknown, maxLen: number): string | null {
   return trimmed.slice(0, maxLen);
 }
 
-function tryDeleteOrphanedFile(repo: SqliteRepository, mediaDir: string, filename: string | null): void {
+function tryDeleteOrphanedFile(repo: SqliteRepository, mediaDir: string, filename: string | null, files?: PreviewFiles): void {
   if (!filename || !isValidMediaFilename(filename)) return;
   try {
     if (repo.countMediaFilenameRefs(filename) > 0) return;
+    files?.forget('media/'+filename);
     const filePath = resolveSafeMediaPath(mediaDir, filename);
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
@@ -44,7 +47,7 @@ function tryDeleteOrphanedFile(repo: SqliteRepository, mediaDir: string, filenam
   }
 }
 
-export function createMediaRouter(repo: SqliteRepository, mediaDir: string): Router {
+export function createMediaRouter(repo: SqliteRepository, mediaDir: string, files?: PreviewFiles): Router {
   const router = Router();
   fs.mkdirSync(mediaDir, { recursive: true });
 
@@ -67,7 +70,7 @@ export function createMediaRouter(repo: SqliteRepository, mediaDir: string): Rou
   });
 
   // Public read: safely serve validated raster images from data/media_uploads
-  router.get('/media/files/:filename', (req, res: Response) => {
+  router.get('/media/files/:filename', async (req, res: Response) => {
     const filename = String(req.params.filename || '');
     if (!isValidMediaFilename(filename)) {
       res.status(400).json({ error: 'Tên tệp ảnh không hợp lệ.' });
@@ -80,7 +83,14 @@ export function createMediaRouter(repo: SqliteRepository, mediaDir: string): Rou
       res.status(400).json({ error: 'Đường dẫn tệp không hợp lệ.' });
       return;
     }
-    if (!fs.existsSync(targetPath)) {
+    let bytes: Buffer | undefined;
+    try {
+      bytes = await files?.read('media/'+filename);
+    } catch {
+      res.status(503).json({error:'Chưa thể đọc ảnh. Vui lòng thử lại.'});
+      return;
+    }
+    if (!bytes && !fs.existsSync(targetPath)) {
       res.status(404).json({ error: 'Không tìm thấy tệp ảnh.' });
       return;
     }
@@ -89,7 +99,8 @@ export function createMediaRouter(repo: SqliteRepository, mediaDir: string): Rou
     res.setHeader('Content-Type', mime);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.sendFile(targetPath);
+    if (bytes) res.send(bytes);
+    else res.sendFile(targetPath);
   });
 
   // Auth-protected upload: only Admin and Leader can upload site media files
@@ -113,6 +124,10 @@ export function createMediaRouter(repo: SqliteRepository, mediaDir: string): Rou
           return;
         }
 
+        if (isContestDemo() && file.size > 3 * 1024 * 1024) {
+          res.status(413).json({error:'Bản trình diễn cho phép tối đa 3 MB mỗi ảnh.'});
+          return;
+        }
         const inspection = inspectSiteImageBuffer(file.originalname, file.mimetype, file.buffer);
         if (!inspection.valid) {
           res.status(400).json({ error: inspection.reason });
@@ -201,14 +216,15 @@ export function createMediaRouter(repo: SqliteRepository, mediaDir: string): Rou
           res.status(400).json({ error: 'Tên tệp ảnh tải lên không hợp lệ.' });
           return;
         }
-        if (!fs.existsSync(targetPath)) {
+        const storedSize = files?.size('media/'+uploadedName);
+        if (storedSize === undefined && !fs.existsSync(targetPath)) {
           res.status(400).json({ error: 'Tệp ảnh đã tải lên không còn tồn tại trên máy chủ.' });
           return;
         }
-        const stat = fs.statSync(targetPath);
+
         storageFilename = uploadedName;
         mimeType = MIME_BY_EXT[path.extname(uploadedName).toLowerCase()] || 'image/jpeg';
-        byteSize = stat.size;
+        byteSize = storedSize ?? fs.statSync(targetPath).size;
       }
 
       const previous = repo.getSiteMediaOverride(assetId);
@@ -228,7 +244,7 @@ export function createMediaRouter(repo: SqliteRepository, mediaDir: string): Rou
       });
 
       if (previous?.storageFilename && previous.storageFilename !== storageFilename) {
-        tryDeleteOrphanedFile(repo, mediaDir, previous.storageFilename);
+        tryDeleteOrphanedFile(repo, mediaDir, previous.storageFilename, files);
       }
 
       repo.addAuditLog({
@@ -267,7 +283,7 @@ export function createMediaRouter(repo: SqliteRepository, mediaDir: string): Rou
         return;
       }
       if (removed.storageFilename) {
-        tryDeleteOrphanedFile(repo, mediaDir, removed.storageFilename);
+        tryDeleteOrphanedFile(repo, mediaDir, removed.storageFilename, files);
       }
       repo.addAuditLog({
         actorUserId: req.currentUser!.id,

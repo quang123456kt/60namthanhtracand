@@ -49,11 +49,12 @@ export const ManagedDocumentaryImage: React.FC<ManagedDocumentaryImageProps> = (
     updateImageOverride,
     resetImageOverride,
   } = useApp();
-  const { user } = useAuth();
+  const { user, systemStatus } = useAuth();
   const canPersistServer = Boolean(
     user && (user.roleCode === 'QUAN_TRI_VIEN' || user.roleCode === 'LANH_DAO')
   );
 
+  const maxImageMb = canPersistServer && systemStatus?.contestPreview ? 3 : 10;
   const record = getResolvedImage(assetId);
   const [editingOpen, setEditingOpen] = useState(false);
   const [draftSrc, setDraftSrc] = useState('');
@@ -96,8 +97,8 @@ export const ManagedDocumentaryImage: React.FC<ManagedDocumentaryImageProps> = (
     setEditorError('');
     setEditorNotice('');
 
-    if (file.size > 10 * 1024 * 1024) {
-      setEditorError('Kích thước ảnh vượt quá giới hạn cho phép (tối đa 10 MB).');
+    if (file.size > maxImageMb * 1024 * 1024) {
+      setEditorError('Vui lòng chọn ảnh tối đa ' + maxImageMb + ' MB.');
       e.target.value = '';
       return;
     }
@@ -360,7 +361,7 @@ export const ManagedDocumentaryImage: React.FC<ManagedDocumentaryImageProps> = (
 
             <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-[#FAF7EF] dark:bg-stone-950 p-3.5 text-xs space-y-2">
               <p className="font-semibold text-stone-800 dark:text-stone-200">
-                1. Tải ảnh từ thiết bị (JPG, PNG, WebP, GIF · tối đa 10 MB) hoặc dán URL ảnh chính thức
+                1. Tải ảnh từ thiết bị (JPG, PNG, WebP, GIF · tối đa {maxImageMb} MB) hoặc dán URL ảnh chính thức
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <input
